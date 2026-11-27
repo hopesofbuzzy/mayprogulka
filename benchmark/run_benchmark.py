@@ -13,7 +13,7 @@
 
 Выход:
     benchmark/results.json  — сырые результаты прогонов
-    benchmark/report.md     — отчёт с таблицами метрик
+    benchmark/gen/report.md — отчёт с таблицами метрик (автогенерация)
     benchmark/artifacts/    — выровненные изображения и кропы полей
 """
 import argparse
@@ -394,11 +394,13 @@ def main():
 
     latencies = [r["latency_s"] for r in syn_results]
 
+    gen_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen")
+    os.makedirs(gen_dir, exist_ok=True)
     with open("benchmark/results.json", "w", encoding="utf-8") as f:
         json.dump({"reals": [d for d, _ in reals], "synthetic_aggregated": syn_agg,
                    "synthetic_raw": syn_results}, f, ensure_ascii=False, indent=2, default=str)
-    write_report(reals, syn_agg, latencies, "benchmark/report.md")
-    print("\nГотово: benchmark/results.json, benchmark/report.md")
+    write_report(reals, syn_agg, latencies, os.path.join(gen_dir, "report.md"))
+    print("\nГотово: benchmark/results.json, benchmark/gen/report.md")
 
 
 if __name__ == "__main__":

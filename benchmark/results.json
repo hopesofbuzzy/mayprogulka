@@ -8,9 +8,9 @@
         3
       ],
       "template": "black_squares",
-      "t_align_s": 2.765,
+      "t_align_s": 2.638,
       "align_type": "black_squares",
-      "t_rows_s": 4.943,
+      "t_rows_s": 2.335,
       "gt_form": {
         "distance": "33 км (Лесной)",
         "gender": "Мужской",
@@ -32,7 +32,7 @@
         "date": 387,
         "phone": 442,
         "email": 497,
-        "city": 550,
+        "city": 551,
         "prev": 603,
         "card": 804
       },
@@ -68,9 +68,9 @@
           "row_y": 497
         },
         "city": {
-          "boxes_found": 18,
+          "boxes_found": 17,
           "expected_chars": 12,
-          "row_y": 550
+          "row_y": 551
         },
         "prev": {
           "boxes_found": 2,
@@ -83,19 +83,19 @@
           "row_y": 804
         }
       },
-      "t_raw_reads_s": 1.548,
+      "t_raw_reads_s": 0.734,
       "raw_reads": {
         "surname": {
           "raw": "БАГРИНОВСКИЙ",
-          "conf": 0.996
+          "conf": 0.919
         },
         "name": {
           "raw": "ГЕОРГИЙ",
-          "conf": 0.999
+          "conf": 0.874
         },
         "patronymic": {
           "raw": "ОЛЕГОВИЧ",
-          "conf": 0.996
+          "conf": 0.885
         },
         "date": {
           "raw": "12007",
@@ -103,26 +103,26 @@
         },
         "phone": {
           "raw": "9123456789",
-          "conf": 0.975
+          "conf": 0.977
         },
         "city": {
           "raw": "ЕКАТЕРИНБУРГ",
-          "conf": 0.984
+          "conf": 0.897
         },
         "email": {
           "raw_med": "TESTAвCеMAILR",
-          "raw_lat": "TESTAOC@MAIL.RU",
-          "raw_hw": "TE51A8C@MAI1-R4",
-          "hw_conf": 0.642,
-          "conf": 0.865
+          "raw_lat": "ITESTABC@mAIL:RU",
+          "raw_hw": "TE5TA8C@MAI1-R4",
+          "hw_conf": 0.65,
+          "conf": 0.761
         }
       },
-      "t_process_s": 8.451,
+      "t_process_s": 5.196,
       "result": {
         "success": true,
         "strictly_aligned": true,
         "align_type": "black_squares",
-        "overall_confidence": 97.1,
+        "overall_confidence": 90.0,
         "status": "APPROVED",
         "event_year": 2026,
         "data": {
@@ -135,7 +135,7 @@
           "birth_date": "14.06.2007",
           "calculated_age": 18,
           "phone": "+7 (912) 345-67-89",
-          "email": "testaoc@mail.ru",
+          "email": "itestabc@mail.ru",
           "city": "ЕКАТЕРИНБУРГ",
           "prev_participations": "3",
           "card_number": "00981"
@@ -155,9 +155,9 @@
         3
       ],
       "template": "aruco",
-      "t_align_s": 0.145,
+      "t_align_s": 0.134,
       "align_type": "aruco",
-      "t_rows_s": 3.556,
+      "t_rows_s": 2.073,
       "gt_form": {
         "distance": "33 км (Лесной)",
         "gender": "Мужской",
@@ -172,7 +172,7 @@
         "card_number": "014073"
       },
       "row_anchors": {
-        "dist": 151,
+        "dist": 152,
         "surname": 206,
         "name": 264,
         "patronymic": 319,
@@ -181,11 +181,11 @@
         "email": 482,
         "city": 536,
         "prev": 589,
-        "card": 774
+        "card": 773
       },
       "cells": {
         "surname": {
-          "boxes_found": 23,
+          "boxes_found": 24,
           "expected_chars": 12,
           "row_y": 206
         },
@@ -195,7 +195,7 @@
           "row_y": 264
         },
         "patronymic": {
-          "boxes_found": 23,
+          "boxes_found": 24,
           "expected_chars": 8,
           "row_y": 319
         },
@@ -210,12 +210,12 @@
           "row_y": 428
         },
         "email": {
-          "boxes_found": 25,
+          "boxes_found": 24,
           "expected_chars": 15,
           "row_y": 482
         },
         "city": {
-          "boxes_found": 16,
+          "boxes_found": 17,
           "expected_chars": 12,
           "row_y": 536
         },
@@ -227,49 +227,49 @@
         "card": {
           "boxes_found": 6,
           "expected_chars": 6,
-          "row_y": 774
+          "row_y": 773
         }
       },
-      "t_raw_reads_s": 1.088,
+      "t_raw_reads_s": 0.764,
       "raw_reads": {
         "surname": {
           "raw": "БАГРИНОВСКИЙ",
-          "conf": 0.994
+          "conf": 0.916
         },
         "name": {
           "raw": "ГЕОРГИЙ",
-          "conf": 0.992
+          "conf": 0.868
         },
         "patronymic": {
           "raw": "ОЛЕГОВИЧ",
-          "conf": 0.99
+          "conf": 0.881
         },
         "date": {
           "raw": "140607",
-          "conf": 0.929
+          "conf": 0.931
         },
         "phone": {
           "raw": "9123456789",
           "conf": 0.957
         },
         "city": {
-          "raw": "ЕКАГЕРИНБУРГ",
-          "conf": 0.999
+          "raw": "ЕКАТЕРИНБУРГ",
+          "conf": 0.922
         },
         "email": {
           "raw_med": "TESTAВCOMAIL.Ru",
-          "raw_lat": "TESTABCOMAIL.RU",
+          "raw_lat": "ITESIABC@MAILRU",
           "raw_hw": "TE5TA86@MAL6.R4",
-          "hw_conf": 0.715,
-          "conf": 0.888
+          "hw_conf": 0.713,
+          "conf": 0.805
         }
       },
-      "t_process_s": 5.983,
+      "t_process_s": 2.982,
       "result": {
         "success": true,
         "strictly_aligned": true,
         "align_type": "aruco",
-        "overall_confidence": 96.6,
+        "overall_confidence": 89.9,
         "status": "APPROVED",
         "event_year": 2026,
         "data": {
@@ -282,7 +282,7 @@
           "birth_date": "14.06.2007",
           "calculated_age": 18,
           "phone": "+7 (912) 345-67-89",
-          "email": "testabco@mail.ru",
+          "email": "itesiabc@mail.ru",
           "city": "ЕКАТЕРИНБУРГ",
           "prev_participations": "3",
           "card_number": "014073"
@@ -329,7 +329,7 @@
         },
         "email": {
           "accuracy": 0.5,
-          "mean_cer": 0.04
+          "mean_cer": 0.044
         },
         "city": {
           "accuracy": 1.0,
@@ -347,8 +347,8 @@
       "form_accuracy": 0.5,
       "approved_share": 1.0,
       "review_share": 0.0,
-      "mean_conf": 98.2,
-      "latency_mean_s": 5.08
+      "mean_conf": 94.4,
+      "latency_mean_s": 3.13
     },
     "medium": {
       "n": 12,
@@ -383,7 +383,7 @@
         },
         "email": {
           "accuracy": 0.25,
-          "mean_cer": 0.091
+          "mean_cer": 0.079
         },
         "city": {
           "accuracy": 1.0,
@@ -401,8 +401,8 @@
       "form_accuracy": 0.25,
       "approved_share": 1.0,
       "review_share": 0.0,
-      "mean_conf": 97.7,
-      "latency_mean_s": 4.85
+      "mean_conf": 91.7,
+      "latency_mean_s": 3.09
     },
     "hard": {
       "n": 12,
@@ -416,47 +416,47 @@
           "mean_cer": 0.0
         },
         "surname": {
-          "accuracy": 0.833,
-          "mean_cer": 0.073
+          "accuracy": 0.667,
+          "mean_cer": 0.205
         },
         "name": {
-          "accuracy": 0.833,
-          "mean_cer": 0.104
+          "accuracy": 0.667,
+          "mean_cer": 0.287
         },
         "patronymic": {
           "accuracy": 0.833,
           "mean_cer": 0.02
         },
         "birth_date": {
-          "accuracy": 0.25,
-          "mean_cer": 0.188
+          "accuracy": 0.417,
+          "mean_cer": 0.229
         },
         "phone": {
           "accuracy": 0.083,
-          "mean_cer": 0.15
+          "mean_cer": 0.117
         },
         "email": {
-          "accuracy": 0.333,
-          "mean_cer": 0.084
+          "accuracy": 0.083,
+          "mean_cer": 0.235
         },
         "city": {
           "accuracy": 1.0,
           "mean_cer": 0.0
         },
         "prev_participations": {
-          "accuracy": 0.583,
-          "mean_cer": 0.417
+          "accuracy": 0.667,
+          "mean_cer": 0.333
         },
         "card_number": {
-          "accuracy": 0.417,
-          "mean_cer": 0.125
+          "accuracy": 0.5,
+          "mean_cer": 0.097
         }
       },
       "form_accuracy": 0.0,
-      "approved_share": 0.667,
-      "review_share": 0.333,
-      "mean_conf": 92.4,
-      "latency_mean_s": 4.06
+      "approved_share": 0.75,
+      "review_share": 0.25,
+      "mean_conf": 85.2,
+      "latency_mean_s": 2.87
     }
   },
   "synthetic_raw": [
@@ -464,8 +464,8 @@
       "severity": "mild",
       "record_idx": 0,
       "status": "APPROVED",
-      "confidence": 98.8,
-      "latency_s": 5.33,
+      "confidence": 95.0,
+      "latency_s": 3.13,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -518,8 +518,8 @@
       "severity": "mild",
       "record_idx": 1,
       "status": "APPROVED",
-      "confidence": 98.8,
-      "latency_s": 4.96,
+      "confidence": 94.1,
+      "latency_s": 3.14,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -572,8 +572,8 @@
       "severity": "mild",
       "record_idx": 2,
       "status": "APPROVED",
-      "confidence": 98.9,
-      "latency_s": 4.98,
+      "confidence": 93.5,
+      "latency_s": 3.04,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -626,8 +626,8 @@
       "severity": "mild",
       "record_idx": 3,
       "status": "APPROVED",
-      "confidence": 97.5,
-      "latency_s": 5.14,
+      "confidence": 94.8,
+      "latency_s": 3.39,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -680,8 +680,8 @@
       "severity": "mild",
       "record_idx": 4,
       "status": "APPROVED",
-      "confidence": 98.2,
-      "latency_s": 4.94,
+      "confidence": 91.9,
+      "latency_s": 3.2,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -734,8 +734,8 @@
       "severity": "mild",
       "record_idx": 5,
       "status": "APPROVED",
-      "confidence": 97.5,
-      "latency_s": 5.27,
+      "confidence": 92.2,
+      "latency_s": 3.09,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -768,7 +768,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.118
+          "cer": 0.176
         },
         "city": {
           "exact": true,
@@ -788,8 +788,8 @@
       "severity": "mild",
       "record_idx": 6,
       "status": "APPROVED",
-      "confidence": 98.0,
-      "latency_s": 4.85,
+      "confidence": 94.2,
+      "latency_s": 3.3,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -842,8 +842,8 @@
       "severity": "mild",
       "record_idx": 7,
       "status": "APPROVED",
-      "confidence": 98.6,
-      "latency_s": 5.24,
+      "confidence": 96.6,
+      "latency_s": 3.01,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -896,8 +896,8 @@
       "severity": "mild",
       "record_idx": 8,
       "status": "APPROVED",
-      "confidence": 97.6,
-      "latency_s": 5.13,
+      "confidence": 94.8,
+      "latency_s": 3.37,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -950,8 +950,8 @@
       "severity": "mild",
       "record_idx": 9,
       "status": "APPROVED",
-      "confidence": 97.3,
-      "latency_s": 4.98,
+      "confidence": 95.7,
+      "latency_s": 3.1,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1004,8 +1004,8 @@
       "severity": "mild",
       "record_idx": 10,
       "status": "APPROVED",
-      "confidence": 98.6,
-      "latency_s": 5.11,
+      "confidence": 95.1,
+      "latency_s": 2.83,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -1058,8 +1058,8 @@
       "severity": "mild",
       "record_idx": 11,
       "status": "APPROVED",
-      "confidence": 99.1,
-      "latency_s": 4.99,
+      "confidence": 94.6,
+      "latency_s": 2.94,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -1112,8 +1112,8 @@
       "severity": "medium",
       "record_idx": 0,
       "status": "APPROVED",
-      "confidence": 97.8,
-      "latency_s": 4.53,
+      "confidence": 92.7,
+      "latency_s": 3.2,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1166,8 +1166,8 @@
       "severity": "medium",
       "record_idx": 1,
       "status": "APPROVED",
-      "confidence": 98.3,
-      "latency_s": 5.9,
+      "confidence": 90.4,
+      "latency_s": 3.38,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1200,7 +1200,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.158
+          "cer": 0.211
         },
         "city": {
           "exact": true,
@@ -1220,9 +1220,9 @@
       "severity": "medium",
       "record_idx": 2,
       "status": "APPROVED",
-      "confidence": 97.7,
-      "latency_s": 5.11,
-      "all_fields_exact": false,
+      "confidence": 90.6,
+      "latency_s": 3.34,
+      "all_fields_exact": true,
       "per_field": {
         "distance": {
           "exact": true,
@@ -1253,8 +1253,8 @@
           "cer": 0.0
         },
         "email": {
-          "exact": false,
-          "cer": 0.308
+          "exact": true,
+          "cer": 0.0
         },
         "city": {
           "exact": true,
@@ -1274,8 +1274,8 @@
       "severity": "medium",
       "record_idx": 3,
       "status": "APPROVED",
-      "confidence": 96.9,
-      "latency_s": 5.0,
+      "confidence": 92.6,
+      "latency_s": 3.17,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1328,8 +1328,8 @@
       "severity": "medium",
       "record_idx": 4,
       "status": "APPROVED",
-      "confidence": 97.3,
-      "latency_s": 5.12,
+      "confidence": 90.6,
+      "latency_s": 2.81,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1382,8 +1382,8 @@
       "severity": "medium",
       "record_idx": 5,
       "status": "APPROVED",
-      "confidence": 98.0,
-      "latency_s": 4.87,
+      "confidence": 90.0,
+      "latency_s": 2.8,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1416,7 +1416,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.118
+          "cer": 0.176
         },
         "city": {
           "exact": true,
@@ -1436,9 +1436,9 @@
       "severity": "medium",
       "record_idx": 6,
       "status": "APPROVED",
-      "confidence": 98.3,
-      "latency_s": 4.53,
-      "all_fields_exact": true,
+      "confidence": 92.4,
+      "latency_s": 2.98,
+      "all_fields_exact": false,
       "per_field": {
         "distance": {
           "exact": true,
@@ -1469,8 +1469,8 @@
           "cer": 0.0
         },
         "email": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.059
         },
         "city": {
           "exact": true,
@@ -1490,8 +1490,8 @@
       "severity": "medium",
       "record_idx": 7,
       "status": "APPROVED",
-      "confidence": 97.7,
-      "latency_s": 4.41,
+      "confidence": 92.7,
+      "latency_s": 3.09,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -1544,8 +1544,8 @@
       "severity": "medium",
       "record_idx": 8,
       "status": "APPROVED",
-      "confidence": 96.3,
-      "latency_s": 5.77,
+      "confidence": 91.3,
+      "latency_s": 3.32,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1598,8 +1598,8 @@
       "severity": "medium",
       "record_idx": 9,
       "status": "APPROVED",
-      "confidence": 97.7,
-      "latency_s": 4.34,
+      "confidence": 91.8,
+      "latency_s": 2.89,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1652,8 +1652,8 @@
       "severity": "medium",
       "record_idx": 10,
       "status": "APPROVED",
-      "confidence": 97.8,
-      "latency_s": 4.32,
+      "confidence": 91.3,
+      "latency_s": 2.99,
       "all_fields_exact": true,
       "per_field": {
         "distance": {
@@ -1706,8 +1706,8 @@
       "severity": "medium",
       "record_idx": 11,
       "status": "APPROVED",
-      "confidence": 98.6,
-      "latency_s": 4.36,
+      "confidence": 93.7,
+      "latency_s": 3.11,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1760,8 +1760,8 @@
       "severity": "hard",
       "record_idx": 0,
       "status": "APPROVED",
-      "confidence": 95.5,
-      "latency_s": 3.7,
+      "confidence": 88.7,
+      "latency_s": 2.87,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1777,8 +1777,8 @@
           "cer": 0.0
         },
         "name": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.333
         },
         "patronymic": {
           "exact": true,
@@ -1790,7 +1790,7 @@
         },
         "phone": {
           "exact": false,
-          "cer": 0.2
+          "cer": 0.1
         },
         "email": {
           "exact": false,
@@ -1814,8 +1814,8 @@
       "severity": "hard",
       "record_idx": 1,
       "status": "APPROVED",
-      "confidence": 94.9,
-      "latency_s": 4.01,
+      "confidence": 88.2,
+      "latency_s": 2.74,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1848,7 +1848,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.158
+          "cer": 0.316
         },
         "city": {
           "exact": true,
@@ -1868,8 +1868,8 @@
       "severity": "hard",
       "record_idx": 2,
       "status": "APPROVED",
-      "confidence": 93.3,
-      "latency_s": 4.86,
+      "confidence": 86.2,
+      "latency_s": 2.81,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1881,8 +1881,8 @@
           "cer": 0.0
         },
         "surname": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.083
         },
         "name": {
           "exact": true,
@@ -1902,7 +1902,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.077
+          "cer": 0.308
         },
         "city": {
           "exact": true,
@@ -1921,9 +1921,9 @@
     {
       "severity": "hard",
       "record_idx": 3,
-      "status": "REQUIRES_REVIEW",
-      "confidence": 92.2,
-      "latency_s": 3.82,
+      "status": "APPROVED",
+      "confidence": 85.2,
+      "latency_s": 2.73,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -1956,7 +1956,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.125
+          "cer": 0.438
         },
         "city": {
           "exact": true,
@@ -1967,8 +1967,8 @@
           "cer": 1.0
         },
         "card_number": {
-          "exact": false,
-          "cer": 0.167
+          "exact": true,
+          "cer": 0.0
         }
       }
     },
@@ -1976,8 +1976,8 @@
       "severity": "hard",
       "record_idx": 4,
       "status": "APPROVED",
-      "confidence": 95.9,
-      "latency_s": 4.47,
+      "confidence": 87.1,
+      "latency_s": 3.31,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2006,11 +2006,11 @@
         },
         "phone": {
           "exact": false,
-          "cer": 0.1
+          "cer": 0.2
         },
         "email": {
           "exact": false,
-          "cer": 0.056
+          "cer": 0.167
         },
         "city": {
           "exact": true,
@@ -2022,7 +2022,7 @@
         },
         "card_number": {
           "exact": false,
-          "cer": 0.333
+          "cer": 0.167
         }
       }
     },
@@ -2030,8 +2030,8 @@
       "severity": "hard",
       "record_idx": 5,
       "status": "APPROVED",
-      "confidence": 93.9,
-      "latency_s": 3.66,
+      "confidence": 85.9,
+      "latency_s": 2.56,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2064,7 +2064,7 @@
         },
         "email": {
           "exact": false,
-          "cer": 0.059
+          "cer": 0.118
         },
         "city": {
           "exact": true,
@@ -2083,9 +2083,9 @@
     {
       "severity": "hard",
       "record_idx": 6,
-      "status": "APPROVED",
-      "confidence": 93.4,
-      "latency_s": 4.76,
+      "status": "REQUIRES_REVIEW",
+      "confidence": 86.0,
+      "latency_s": 2.94,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2110,15 +2110,15 @@
         },
         "birth_date": {
           "exact": false,
-          "cer": 0.125
+          "cer": 1.0
         },
         "phone": {
           "exact": false,
-          "cer": 0.2
+          "cer": 0.1
         },
         "email": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.235
         },
         "city": {
           "exact": true,
@@ -2138,8 +2138,8 @@
       "severity": "hard",
       "record_idx": 7,
       "status": "REQUIRES_REVIEW",
-      "confidence": 94.3,
-      "latency_s": 3.8,
+      "confidence": 87.2,
+      "latency_s": 2.65,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2151,8 +2151,8 @@
           "cer": 0.0
         },
         "surname": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.1
         },
         "name": {
           "exact": true,
@@ -2192,8 +2192,8 @@
       "severity": "hard",
       "record_idx": 8,
       "status": "REQUIRES_REVIEW",
-      "confidence": 92.0,
-      "latency_s": 3.84,
+      "confidence": 86.2,
+      "latency_s": 3.09,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2225,62 +2225,8 @@
           "cer": 0.1
         },
         "email": {
-          "exact": true,
-          "cer": 0.0
-        },
-        "city": {
-          "exact": true,
-          "cer": 0.0
-        },
-        "prev_participations": {
-          "exact": true,
-          "cer": 0.0
-        },
-        "card_number": {
-          "exact": true,
-          "cer": 0.0
-        }
-      }
-    },
-    {
-      "severity": "hard",
-      "record_idx": 9,
-      "status": "REQUIRES_REVIEW",
-      "confidence": 75.8,
-      "latency_s": 4.83,
-      "all_fields_exact": false,
-      "per_field": {
-        "distance": {
-          "exact": true,
-          "cer": 0.0
-        },
-        "gender": {
-          "exact": true,
-          "cer": 0.0
-        },
-        "surname": {
           "exact": false,
-          "cer": 0.8
-        },
-        "name": {
-          "exact": false,
-          "cer": 1.0
-        },
-        "patronymic": {
-          "exact": false,
-          "cer": 0.143
-        },
-        "birth_date": {
-          "exact": false,
-          "cer": 0.125
-        },
-        "phone": {
-          "exact": false,
-          "cer": 0.5
-        },
-        "email": {
-          "exact": false,
-          "cer": 0.059
+          "cer": 0.067
         },
         "city": {
           "exact": true,
@@ -2298,10 +2244,64 @@
     },
     {
       "severity": "hard",
+      "record_idx": 9,
+      "status": "APPROVED",
+      "confidence": 74.9,
+      "latency_s": 3.64,
+      "all_fields_exact": false,
+      "per_field": {
+        "distance": {
+          "exact": true,
+          "cer": 0.0
+        },
+        "gender": {
+          "exact": true,
+          "cer": 0.0
+        },
+        "surname": {
+          "exact": false,
+          "cer": 2.2
+        },
+        "name": {
+          "exact": false,
+          "cer": 2.667
+        },
+        "patronymic": {
+          "exact": false,
+          "cer": 0.143
+        },
+        "birth_date": {
+          "exact": true,
+          "cer": 0.0
+        },
+        "phone": {
+          "exact": false,
+          "cer": 0.3
+        },
+        "email": {
+          "exact": false,
+          "cer": 0.294
+        },
+        "city": {
+          "exact": true,
+          "cer": 0.0
+        },
+        "prev_participations": {
+          "exact": true,
+          "cer": 0.0
+        },
+        "card_number": {
+          "exact": true,
+          "cer": 0.0
+        }
+      }
+    },
+    {
+      "severity": "hard",
       "record_idx": 10,
       "status": "APPROVED",
-      "confidence": 93.1,
-      "latency_s": 3.5,
+      "confidence": 82.5,
+      "latency_s": 2.69,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2333,8 +2333,8 @@
           "cer": 0.1
         },
         "email": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.4
         },
         "city": {
           "exact": true,
@@ -2354,8 +2354,8 @@
       "severity": "hard",
       "record_idx": 11,
       "status": "APPROVED",
-      "confidence": 94.4,
-      "latency_s": 3.43,
+      "confidence": 84.5,
+      "latency_s": 2.43,
       "all_fields_exact": false,
       "per_field": {
         "distance": {
@@ -2371,20 +2371,20 @@
           "cer": 0.0
         },
         "name": {
-          "exact": true,
-          "cer": 0.0
+          "exact": false,
+          "cer": 0.2
         },
         "patronymic": {
           "exact": true,
           "cer": 0.0
         },
         "birth_date": {
-          "exact": false,
-          "cer": 0.25
+          "exact": true,
+          "cer": 0.0
         },
         "phone": {
           "exact": false,
-          "cer": 0.2
+          "cer": 0.1
         },
         "email": {
           "exact": true,
@@ -2395,8 +2395,8 @@
           "cer": 0.0
         },
         "prev_participations": {
-          "exact": false,
-          "cer": 1.0
+          "exact": true,
+          "cer": 0.0
         },
         "card_number": {
           "exact": false,

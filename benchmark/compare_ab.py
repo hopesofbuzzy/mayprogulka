@@ -2,7 +2,7 @@
 """A/B-сравнение: main (results_main.json) vs feature-ветка (results.json).
 
 Запуск: .venv-ocr/Scripts/python -X utf8 benchmark/compare_ab.py
-Выход:  benchmark/report_ab.md
+Выход:  benchmark/gen/report_ab.md
 """
 import json
 import os
@@ -15,7 +15,7 @@ from benchmark.run_benchmark import FIELD_ORDER, compare_real
 
 MAIN = "benchmark/results_main.json"
 BRANCH = "benchmark/results.json"
-OUT = "benchmark/report_ab.md"
+OUT = "benchmark/gen/report_ab.md"
 
 
 def load(path):

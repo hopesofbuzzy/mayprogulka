@@ -137,7 +137,9 @@ class DeepLearningOCRClassifier:
         hw_onnx_path="ocr_system/models/handwritten_char.onnx",
         hw_dict_path="ocr_system/models/handwritten_dict.txt",
     ):
-        # Отключение det/cls через конструктор совместимо как с rapidocr-onnxruntime 1.2.3, так и с 1.4.x
+        # Отключение det/cls: в rapidocr 1.4.x это use_det/use_cls,
+        # в 1.2.3 те же смыслы зовутся use_text_det/use_angle_cls и иначе не читаются.
+        # Передаём оба набора ключей — каждая версия берёт свои и игнорирует чужие.
         if os.path.exists(model_path) and os.path.exists(dict_path):
             self.engine = RapidOCR(
                 rec_model_path=model_path, rec_keys_path=dict_path
@@ -145,13 +147,19 @@ class DeepLearningOCRClassifier:
             self.rec_engine = RapidOCR(
                 use_det=False,
                 use_cls=False,
+                use_text_det=False,
+                use_angle_cls=False,
                 rec_model_path=model_path,
                 rec_keys_path=dict_path,
             )
-            self.latin_engine = RapidOCR(use_det=False, use_cls=False)
+            self.latin_engine = RapidOCR(
+                use_det=False, use_cls=False, use_text_det=False, use_angle_cls=False
+            )
         else:
             self.engine = RapidOCR()
-            self.rec_engine = RapidOCR(use_det=False, use_cls=False)
+            self.rec_engine = RapidOCR(
+                use_det=False, use_cls=False, use_text_det=False, use_angle_cls=False
+            )
             self.latin_engine = self.rec_engine
 
         self.char_sess = None
