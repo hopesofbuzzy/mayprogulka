@@ -11,15 +11,15 @@
 ```bash
 # 1. Окружение (Python 3.10–3.13)
 python -m venv .venv-ocr
-.venv-ocr\Scripts\activate
+.venv-ocr/Scripts/activate
 pip install opencv-python onnxruntime rapidocr-onnxruntime numpy pillow fastapi uvicorn python-multipart
 
 # 2. Демо-сервер (FastAPI, порт 8080)
-.venv-ocr/Scripts/python -X utf8 web_app.py
+python -X utf8 web_app.py
 # открыть http://127.0.0.1:8080 — загрузка фото / пресеты / результат по полям
 
 # 3. Бенчмарк (2 реальных фото + 36 синтетических, seed=42)
-.venv-ocr/Scripts/python -X utf8 benchmark/run_benchmark.py
+python -X utf8 benchmark/run_benchmark.py
 # отчёты: benchmark/REPORT.md, слайды: benchmark/SLIDES.md
 ```
 
