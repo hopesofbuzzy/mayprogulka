@@ -3,8 +3,8 @@
 ## Запуск
 ```bash
 git clone https://github.com/hopesofbuzzy/mayprogulka.git
-python -m venv .venv
 pip install uv
+uv sync
 # Запуск API-сервиса
 uv run fastapi dev
 # Для запуска случайного файла
@@ -15,8 +15,6 @@ uv add <библиотека>
 
 ## Структура
 `src\mayprogulka\` - модули бэкенда.
-
-`frontend\` - фронтенд.
 
 `contracts\` - контракты и схемы.
 

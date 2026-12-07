@@ -56,3 +56,5 @@ Thumbs.db
 
 # Backend SQLite databases
 *.db
+
+.onnx
