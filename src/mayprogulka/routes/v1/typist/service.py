@@ -146,7 +146,18 @@ class TypistService:
                 detail=f"Участник с номером анкеты '{data.form_id}' не найден"
             )
         
-        # 4. Привязываем карту к участнику
+        # 4. Проверяем, что у участника ещё нет карты
+        #    (uq_maps_participant_id: у участника максимум одна карта).
+        existing_link = await db.execute(
+            select(Map).where(Map.participant_id == participant.id)
+        )
+        if existing_link.scalar_one_or_none():
+            raise HTTPException(
+                status_code=409,
+                detail=f"У участника с анкетой '{data.form_id}' уже есть привязанная карта",
+            )
+        
+        # 5. Привязываем карту к участнику
         map_obj.participant_id = participant.id
         await db.commit()
         await db.refresh(map_obj)

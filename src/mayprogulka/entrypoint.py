@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter
+from fastapi.middleware.cors import CORSMiddleware
 from mayprogulka.routes.v1.auth.router import router as auth_router
 from mayprogulka.routes.v1.participants.router import router as participants_router
 from mayprogulka.routes.v1.routes.router import router as routes_router
@@ -23,6 +24,17 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="May Progulka API", lifespan=lifespan)
+
+# CORS: фронтенд раздаётся с другого порта (например, http://localhost:8080),
+# поэтому браузер делает preflight OPTIONS-запрос перед POST/PUT/DELETE с JSON.
+# Auth идёт через Bearer-токен в заголовке (без cookies), поэтому allow_credentials=False.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 api_router = APIRouter(prefix="/api/v1")
 # Регистрация роутов FastAPI Users

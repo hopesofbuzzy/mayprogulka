@@ -40,6 +40,15 @@ class MapService:
             )
             if not result.scalar_one_or_none():
                 raise HTTPException(status_code=404, detail="Участник не найден")
+            # У участника может быть только одна карта (uq_maps_participant_id)
+            linked = await db.execute(
+                select(Map).where(Map.participant_id == data.participant_id)
+            )
+            if linked.scalar_one_or_none():
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"У участника id={data.participant_id} уже есть привязанная карта",
+                )
         
         # Создаем карту
         map_obj = Map(**data.model_dump(), barcode=barcode)
