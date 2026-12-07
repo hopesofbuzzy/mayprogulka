@@ -59,8 +59,8 @@ async function handleOcrFile(event) {
   const file = event.target.files[0];
   event.target.value = '';
   if (!file || !currentUser || !getAuthUser() || paperState !== 'draft') return;
-  if (window.MP_LOOPBACK_GATEWAY !== true || location.origin !== 'http://127.0.0.1:8080') {
-    showOcrMessage('Распознавание доступно через локальный шлюз. Можно заполнить анкету вручную.');
+  if (window.MP_OCR_AVAILABLE === false) {
+    showOcrMessage('Распознавание отключено. Заполните анкету вручную.');
     return;
   }
   if (!['image/jpeg', 'image/png'].includes(file.type) || file.size === 0 || file.size > 10 * 1024 * 1024) {
@@ -159,3 +159,8 @@ document.addEventListener('mp-auth-invalidated', () => resetPaperForm(false, tru
 document.addEventListener('click', event => {
   if (event.target.closest('#mp-eco-logout')) resetPaperForm(false, true);
 }, true);
+
+// OCR — опциональный сервис: развёртывание может отключить блок целиком.
+if (window.MP_OCR_AVAILABLE === false) {
+  document.getElementById('ocr-panel').classList.add('hidden');
+}
