@@ -1,0 +1,28 @@
+[project]
+name = "mayprogulka-front"
+version = "0.1.0"
+description = "AI-OCR оцифровка анкет «Майская прогулка»"
+readme = "README.md"
+authors = [
+    { name = "hopesofbuzzy", email = "nurbaevdaniar0@gmail.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "opencv-python==5.1.0.95",
+    "onnxruntime==1.32.0",
+    "rapidocr-onnxruntime==1.4.4",
+    "numpy==2.5.5",
+    "pillow==13.0.0",
+    "fastapi==0.165.0",
+    "uvicorn==0.54.0",
+    "python-multipart==0.0.34",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

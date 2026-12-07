@@ -13,10 +13,10 @@
      ```
      Файл сохранится в `ocr_system/sample_form_template.png` (параметры мероприятия и года берутся из `ocr_system/event_config.json`).
    - Сгенерировать тестовый заполненный бланк (для проверки пайплайна):
-     используйте `create_filled_sample(...)` из `ocr_system/mock_filler.py` (пример есть в `test_batch.py` и `test_multiyear.py`).
+     используйте `create_filled_sample(...)` из `ocr_system/mock_filler.py` (пример — автотест `tests/test_multiyear.py`).
 2. **Старые / классические бланки**:
    - Используются бумажные анкеты с 4 чёрными реперными квадратами по углам (поддерживаются фото любого разрешения — от сканов до снимков 12 Мп со смартфона).
-   - Пример реального фото анкеты и результатов выравнивания: `test_user_photo.py`, `ocr_system/user_real_aligned.png`.
+   - Примеры реальных фото анкет: `test_data/` (эталонные значения полей — в `benchmark/ground_truth.py`).
 
 ---
 
@@ -51,8 +51,9 @@
 
 ### Установка зависимостей
 ```bash
-pip install opencv-python onnxruntime rapidocr-onnxruntime numpy pillow fastapi uvicorn python-multipart
+uv sync
 ```
+Зависимости объявлены в `pyproject.toml` в корне репозитория, точные версии зафиксированы в `uv.lock`.
 
 ### Интеграция в код (Python)
 ```python
@@ -67,24 +68,16 @@ print(result["data"])
 
 ### Запуск веб-демонстрации (FastAPI)
 ```bash
-python web_app.py
+uv run python -X utf8 web_app.py
 ```
 После запуска откройте в браузере: **http://127.0.0.1:8080** (порт можно переопределить через переменную окружения `PORT`).
 
 ### Тесты
-- Проверка на реальном фото старого бланка:
+- Автотест мульти-сезонности (годы 2026–2030, возраст на год мероприятия):
   ```bash
-  python test_user_photo.py
+  uv run pytest
   ```
-- Проверка базового ArUco-образца:
+- Полный бенчмарк качества (2 реальных фото + 36 синтетических, seed=42):
   ```bash
-  python test_pipeline.py
-  ```
-- Проверка мультисезонности (разные годы проведения):
-  ```bash
-  python test_multiyear.py
-  ```
-- Пакетный тест на нескольких анкетах:
-  ```bash
-  python test_batch.py
+  uv run python -X utf8 benchmark/run_benchmark.py
   ```

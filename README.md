@@ -9,19 +9,21 @@
 ## Быстрый старт
 
 ```bash
-# 1. Окружение (Python 3.10–3.13)
-python -m venv .venv-ocr
-.venv-ocr/Scripts/activate
-pip install opencv-python onnxruntime rapidocr-onnxruntime numpy pillow fastapi uvicorn python-multipart
+# 1. Окружение (Python 3.12, менеджер пакетов uv)
+uv sync
+# создаст .venv и установит зависимости из uv.lock (версии закреплены в pyproject.toml)
 
 # 2. Демо-сервер (FastAPI, порт 8080)
-python -X utf8 web_app.py
+uv run python -X utf8 web_app.py
 # открыть http://127.0.0.1:8080 — загрузка фото / пресеты / результат по полям
 
 # 3. Бенчмарк (2 реальных фото + 36 синтетических, seed=42)
-python -X utf8 benchmark/run_benchmark.py
+uv run python -X utf8 benchmark/run_benchmark.py
 # отчёты: benchmark/REPORT.md, слайды: benchmark/SLIDES.md
 ```
+
+> **Управление окружением — [uv](https://docs.astral.sh/uv/):** зависимости объявлены в `pyproject.toml`
+> (прямые версии закреплены через `==`), полная карта окружения — в `uv.lock`. Новая зависимость: `uv add <пакет>`.
 
 > **Версия rapidocr:** поддерживаются 1.2.3 и 1.4.x — код передаёт оба набора ключей
 > (`use_det`/`use_cls` для 1.4.x и `use_text_det`/`use_angle_cls` для 1.2.3).
@@ -76,4 +78,5 @@ ocr_system/
     mock_filler.py      генератор заполненных бланков для тестов
     models/             PP-OCRv6 Medium, HandwrittenBoxNet и др.
 test_data/              реальные фото анкет
+tests/                  автотесты (pytest): test_multiyear.py — мульти-сезонность (годы, возраст)
 ```
