@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ru" class="mp-auth-wait">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Стартовый терминал регистратора • Майская прогулка 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600;700&family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ocr_system/typist-gateway.css">
+  <script src="api_config.js"></script>
+  <script src="mp_toast.js"></script>
+  <script src="html5-qrcode.min.js"></script>
+  <script src="qrcode.min.js"></script>
+  <style>
+    html.mp-auth-wait body > :not(#mp-auth-status) { display: none !important; }
+    body {
+      background-color: #122419;
+      color: #FFF8F3;
+      font-family: 'Onest', sans-serif;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .flash-success {
+      animation: flashGreen 0.6s ease-out;
+    }
+    @keyframes flashGreen {
+      0% { background-color: #15803d; }
+      100% { background-color: #122419; }
+    }
+    .flash-error {
+      animation: flashRed 0.6s ease-out;
+    }
+    @keyframes flashRed {
+      0% { background-color: #b91c1c; }
+      100% { background-color: #122419; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-[#FF542E] selection:text-white" id="terminal-body">
+
+  <!-- TOP STATUS BAR: палатка, время, статус подключения -->
+  <header class="bg-[#0D1A12] border-b border-[#2A4D37] px-4 sm:px-6 py-2.5 flex items-center justify-between">
+    <div class="flex items-center gap-3 sm:gap-6">
+      <div class="flex items-center gap-2">
+        <span class="w-3 h-3 rounded-full bg-[#22c55e] animate-pulse"></span>
+        <span class="font-sport tracking-wider text-xl text-white">ТЕРМИНАЛ СТАРТА #04</span>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-xs font-mono text-emerald-400 bg-[#162E20] px-3 py-1 rounded border border-[#2A4D37]">
+        <span>ПАЛАТКА: УрФУ / МИРА 19</span>
+        <span class="text-white/30">•</span>
+        <span>ОПЕРАТОР: <span id="operator-name">…</span></span>
+      </div>
+    </div>
+
+    <!-- Live clock & sync status -->
+    <div class="flex items-center gap-4">
+      <div class="text-right">
+        <div id="live-clock" class="font-mono text-xl sm:text-2xl font-bold tracking-wider text-white">08:42:15</div>
+        <div class="text-[10px] uppercase font-mono text-white/50 tracking-widest">17 МАЯ 2026 • УРАЛ</div>
+      </div>
+      <a href="user_cabinet.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs text-white/70 hover:text-white bg-[#1A3323] hover:bg-[#234530] px-3 py-1.5 rounded transition border border-[#2A4D37]">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        Кабинет
+      </a>
+    </div>
+  </header>
+
+  <!-- MAIN OPERATING WORKSPACE: 3-column / 2-card layout optimized for fast eye movement -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+    
+    <!-- LEFT PANEL: Scanner inputs and hotkey guidance (4 Cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      
+      <!-- STEP 1: SCAN TICKET FORM QR -->
+      <div class="bg-[#183022] border-2 border-[#2A4D37] rounded-xl p-4 sm:p-5 shadow-xl transition-all relative overflow-hidden" id="step1-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="px-2.5 py-1 bg-[#FF542E] text-white font-mono text-xs font-bold rounded uppercase tracking-wider">
+            Шаг 1 • АНКЕТА
+          </span>
+          <span class="text-xs font-mono text-white/60">Сканер или F2</span>
+        </div>
+
+        <!-- КАМЕРА — приоритетный способ (крупная цель для массового потока) -->
+        <button 
+          type="button" 
+          onclick="openCameraScanner('form')" 
+          class="w-full bg-[#FF542E] hover:bg-[#E0411D] active:scale-98 text-white py-5 px-4 rounded-xl flex items-center gap-4 shadow-lg transition text-left">
+          <svg class="w-10 h-10 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          <span class="flex-1">
+            <span class="block font-sport text-2xl sm:text-3xl tracking-wider leading-none">📷 СКАНИРОВАТЬ БИЛЕТ</span>
+            <span class="block text-[11px] font-mono text-orange-100/80 mt-1">QR-код анкеты — камера телефона или веб-камера</span>
+          </span>
+          <span class="font-mono text-white/40 text-xl">&rarr;</span>
+        </button>
+
+        <!-- Ручной ввод / USB-сканер -->
+        <div class="mt-3">
+          <p class="text-[10px] font-mono text-white/40 uppercase tracking-wider mb-1.5">⌨ Ручной ввод — резерв (USB-сканер / клавиатура)</p>
+          <input 
+            type="text" 
+            id="form-id-input" 
+            autofocus 
+            autocomplete="off" 
+            placeholder="P2026-XXXXXX..." 
+            class="w-full bg-[#0D1A12] border-2 border-emerald-500/50 focus:border-[#FF542E] rounded-lg px-4 py-3 text-sm font-mono text-white placeholder-white/20 focus:outline-none focus:ring-4 focus:ring-[#FF542E]/20 transition tracking-wider">
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <button 
+              type="button" 
+              id="btn-test-scan"
+              onclick="simulateScanTicket()" 
+              title="Эмулировать сканирование билета" 
+              class="px-2.5 py-1.5 bg-[#2A4D37] hover:bg-[#39694B] text-white text-xs font-mono rounded transition flex items-center gap-1">
+              Тест-скан
+            </button>
+          </div>
+        </div>
+
+        <!-- Live search results dropdown (GET /api/v1/registrar/search) -->
+        <div id="search-results" class="hidden mt-2 bg-[#0D1A12] border border-[#2A4D37] rounded-lg overflow-hidden max-h-72 overflow-y-auto"></div>
+
+        <!-- Quick filters: routes from GET /api/v1/routes (rendered via JS) -->
+        <div class="mt-3 flex flex-wrap gap-1.5 items-center">
+          <span class="text-[11px] text-white/50 mr-1">Фильтр маршрута:</span>
+          <div id="route-chips" class="flex flex-wrap gap-1.5">
+            <span class="text-[11px] text-white/40 font-mono">загрузка…</span>
+          </div>
+        </div>
+        <div class="mt-2 text-[10px] font-mono text-white/40 leading-relaxed">
+          Поиск работает по номеру анкеты, ФИО, телефону и email — через
+          <span class="text-emerald-400">GET /api/v1/registrar/search</span>
+        </div>
+      </div>
+
+      <!-- STEP 2: ISSUE CARD & START (POST /api/v1/registrar/issue-card) -->
+      <div class="bg-[#183022] border-2 border-[#2A4D37] rounded-xl p-4 sm:p-5 shadow-xl transition-all relative overflow-hidden opacity-60 pointer-events-none" id="step2-card">
+        <div class="flex items-center justify-between mb-3">
+          <span class="px-2.5 py-1 bg-amber-500 text-black font-mono text-xs font-bold rounded uppercase tracking-wider">
+            Шаг 2 • ВЫДАЧА КАРТЫ
+          </span>
+          <span class="text-xs font-mono text-white/60">Enter — выдать</span>
+        </div>
+
+        <button type="button" id="btn-issue-card" onclick="issueCard()" disabled
+          class="w-full bg-amber-500 disabled:bg-stone-700 disabled:text-white/40 hover:bg-amber-400 text-black py-4 rounded-lg font-sport text-xl tracking-wider uppercase transition shadow-lg">
+          🎟 Выдать карту и стартовать
+        </button>
+        <div id="issue-hint" class="mt-2 text-xs font-mono text-white/50 text-center">
+          Сначала загрузите анкету участника (Шаг 1)
+        </div>
+
+        <!-- Физическая карта: привязка QR-кода. Это компетенция typist/admin,
+             поэтому спрятана за шторкой и по умолчанию свернута. -->
+        <div id="card-bind-box" class="hidden mt-4 pt-4 border-t border-[#2A4D37]">
+          <button type="button" onclick="toggleCardBind()" class="w-full flex items-center justify-between gap-2 text-left group">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium text-white/70 group-hover:text-white transition">⌨ Привязка физической карты</span>
+              <span class="block text-[10px] font-mono text-white/35">доп. функция наборщика/админа — нажмите, чтобы развернуть</span>
+            </span>
+            <svg id="card-bind-chevron" class="w-4 h-4 text-white/40 transition-transform shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+
+          <div id="card-bind-body" class="hidden mt-3">
+            <button
+              type="button"
+              onclick="openCameraScanner('card')"
+              class="w-full bg-amber-500 hover:bg-amber-400 active:scale-98 text-black py-4 px-4 rounded-xl flex items-center gap-4 shadow-lg transition text-left">
+              <svg class="w-8 h-8 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+              <span class="flex-1">
+                <span class="block font-sport text-xl sm:text-2xl tracking-wider leading-none">📷 СКАНИРОВАТЬ КАРТУ</span>
+                <span class="block text-[11px] font-mono text-amber-900 mt-0.5">QR-код стикера на обороте карты</span>
+              </span>
+              <span class="font-mono text-black/40 text-xl">&rarr;</span>
+            </button>
+            <div class="mt-2">
+              <p class="text-[10px] font-mono text-white/40 uppercase tracking-wider mb-1.5">⌨ Ручной ввод — резерв (USB-сканер / клавиатура)</p>
+              <input
+                type="text"
+                id="card-id-input"
+                autocomplete="off"
+                placeholder="MP2026-XXXXXXXX..."
+                class="w-full bg-[#0D1A12] border-2 border-amber-500/50 focus:border-amber-400 rounded-lg px-4 py-3 text-sm font-mono text-white placeholder-white/20 focus:outline-none focus:ring-4 focus:ring-amber-400/20 transition tracking-wider">
+            </div>
+            <div class="mt-2 text-[10px] font-mono text-white/50 flex items-center justify-between">
+              <span>Свободных карт в БД: <span id="free-maps-count" class="text-emerald-400 font-bold">…</span></span>
+              <button type="button" onclick="showFreeMaps()" class="text-amber-300 hover:text-amber-200 underline">📋 Свободные карты</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT / CENTER PANEL: Participant Data & Verification Card (7 Cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      
+      <!-- MAIN TICKET VERIFICATION DISPLAY -->
+      <div id="participant-display" class="bg-[#162E20] border-2 border-[#2A4D37] rounded-xl p-5 sm:p-6 shadow-2xl relative min-h-[420px] flex flex-col justify-between">
+        
+        <!-- EMPTY STATE (Waiting for scan) -->
+        <div id="empty-state" class="my-auto text-center py-12">
+          <div class="w-20 h-20 mx-auto rounded-full bg-[#122419] border-2 border-[#2A4D37] flex items-center justify-center text-emerald-400 mb-4 animate-pulse">
+            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-display font-bold text-white mb-2">Ожидание участника</h2>
+          <p class="text-sm text-white/60 max-w-md mx-auto">
+            Поднесите QR-код с экрана смартфона или распечатанного бланка к сканеру для начала процедуры выдачи карты.
+          </p>
+          <div class="mt-6 inline-flex items-center gap-2 text-xs font-mono text-emerald-400/80 bg-[#122419] px-3 py-1.5 rounded-full border border-[#2A4D37]">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            СКАНЕР ГОТОВ К РАБОТЕ
+          </div>
+        </div>
+
+        <!-- LOADED PARTICIPANT STATE (Initially Hidden) -->
+        <div id="loaded-state" class="hidden flex-col gap-5">
+          <!-- Top header: Distance & Form ID -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#2A4D37]">
+            <div class="flex items-center gap-3">
+              <span id="route-badge" class="px-4 py-1.5 rounded-lg font-sport text-2xl tracking-wider text-white shadow-md bg-[#1D4ED8]">
+                33 КМ • КАМПУС
+              </span>
+              <span id="display-form-id" class="font-mono text-sm sm:text-base font-bold text-white/80 bg-[#122419] px-3 py-1 rounded border border-[#2A4D37]">
+                MP2026-981240
+              </span>
+            </div>
+            
+            <!-- Payment status indicator -->
+            <div id="payment-status-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              ВЗНОС ОПЛАЧЕН ОНЛАЙН
+            </div>
+          </div>
+
+          <!-- Participant Info Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-[#122419] p-3.5 rounded-lg border border-[#2A4D37]">
+              <span class="text-[11px] font-mono text-white/50 uppercase tracking-wider block mb-1">ФИО Участника</span>
+              <div id="display-fio" class="font-display font-bold text-xl sm:text-2xl text-white">
+                АЛЕКСЕЙ СМИРНОВ
+              </div>
+              <div id="display-subtext" class="text-xs text-white/60 mt-1 font-mono">
+                Мужчина, 1994 г.р. (32 года) • Екатеринбург
+              </div>
+            </div>
+
+            <div class="bg-[#122419] p-3.5 rounded-lg border border-[#2A4D37]">
+              <span class="text-[11px] font-mono text-white/50 uppercase tracking-wider block mb-1">ФИО Участника</span>
+              <div id="display-fio" class="font-display font-bold text-xl sm:text-2xl text-white">
+                —
+              </div>
+              <div id="display-subtext" class="text-xs text-white/60 mt-1 font-mono">
+                —
+              </div>
+            </div>
+
+            <div class="bg-[#122419] p-3.5 rounded-lg border border-[#2A4D37]">
+              <span class="text-[11px] font-mono text-white/50 uppercase tracking-wider block mb-1">Контакты</span>
+              <div id="display-phone" class="font-semibold text-sm sm:text-base text-emerald-300 font-mono">
+                —
+              </div>
+              <div id="display-email" class="text-xs text-white/60 mt-1 font-mono">
+                —
+              </div>
+            </div>
+          </div>
+
+          <!-- Start status: already started / map barcode -->
+          <div id="started-info-box" class="hidden bg-emerald-950/40 border border-emerald-500/50 rounded-lg p-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2 text-emerald-300 font-mono text-xs font-bold uppercase tracking-wider">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              <span id="started-info-text">Участник уже стартовал</span>
+            </div>
+            <span id="started-info-map" class="text-xs font-mono text-white/70 bg-[#122419] px-2 py-1 rounded border border-[#2A4D37]"></span>
+          </div>
+
+          <!-- Unpaid Alert & Action Bar (If status == unpaid) -->
+          <div id="unpaid-action-box" class="hidden bg-amber-950/40 border-2 border-amber-500 rounded-lg p-4">
+            <div class="flex items-center justify-between gap-4 flex-wrap">
+              <div>
+                <div class="text-amber-400 font-bold text-sm uppercase font-mono">Взнос не оплачен!</div>
+                <div id="unpaid-hint" class="text-xs text-white/70">Выдача карты запрещена: участник должен оплатить взнос.</div>
+              </div>
+              <div id="unpaid-admin-actions" class="hidden flex items-center gap-2">
+                <button onclick="acceptOnSitePayment('sbp')" class="bg-emerald-500 hover:bg-emerald-400 text-black px-3.5 py-2 rounded-lg font-bold text-xs uppercase font-mono tracking-wider transition">
+                  📱 СБП
+                </button>
+                <button onclick="acceptOnSitePayment('card')" class="bg-amber-500 hover:bg-amber-400 text-black px-3.5 py-2 rounded-lg font-bold text-xs uppercase font-mono tracking-wider transition">
+                  💳 Карта [Пробел]
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Big Next Action Callout -->
+          <div id="action-prompt" class="bg-[#0D1A12] border-2 border-dashed border-amber-500/60 rounded-xl p-4 text-center">
+            <div class="text-amber-400 font-sport text-xl sm:text-2xl tracking-wider mb-1 animate-bounce">
+              ШАГ 2: ПРОВЕРЬТЕ ДАННЫЕ И ВЫДАЙТЕ КАРТУ
+            </div>
+            <p class="text-xs font-mono text-white/60">
+              Кнопка «Выдать карту и стартовать» на панели слева (или Enter).
+            </p>
+          </div>
+
+          <!-- Free maps from DB for binding (admin/typist only, rendered via JS) -->
+          <div id="free-maps-toolbar" class="hidden bg-[#122419] border border-[#2A4D37] rounded-xl p-3">
+            <div class="text-[11px] font-mono text-white/60 mb-2 flex items-center justify-between">
+              <span>Свободные карты из базы (наведите сканер/камеру или нажмите «Привязать»):</span>
+              <button type="button" onclick="loadFreeMaps(true)" class="text-amber-300 hover:text-amber-200 underline">↻ Обновить</button>
+            </div>
+            <div id="free-maps-list" class="flex flex-wrap items-center justify-center gap-2">
+              <span class="text-[11px] font-mono text-white/40">загрузка…</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUCCESS CARD LINKED MODAL / FLASH OVERLAY -->
+        <div id="success-overlay" class="hidden absolute inset-0 bg-[#15803d] rounded-xl flex flex-col items-center justify-center p-6 text-center z-20">
+          <div class="w-20 h-20 rounded-full bg-white text-emerald-800 flex items-center justify-center mb-3 shadow-2xl">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+          </div>
+          <h3 class="text-3xl sm:text-4xl font-display font-black text-white tracking-wide mb-1">СТАРТ ВЫДАН!</h3>
+          <p id="success-details" class="font-mono text-sm sm:text-base text-white/90 mb-4">
+            Участник стартовал
+          </p>
+          <div class="text-xs font-mono text-white/70 bg-black/30 px-4 py-1.5 rounded-full">
+            Следующий участник через 1.5 сек...
+          </div>
+        </div>
+
+      </div>
+
+      <!-- BOTTOM STATS STRIP: палатка в реальном времени -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-center">
+        <div class="bg-[#162E20] border border-[#2A4D37] p-3 rounded-lg">
+          <div class="text-xs text-white/50 uppercase">Выдано за смену</div>
+          <div id="counter-total" class="font-sport text-3xl sm:text-4xl text-emerald-400 font-bold">0</div>
+        </div>
+        <div class="bg-[#162E20] border border-[#2A4D37] p-3 rounded-lg">
+          <div class="text-xs text-white/50 uppercase">Оплат на старте</div>
+          <div id="counter-payments" class="font-sport text-3xl sm:text-4xl text-white font-bold">0</div>
+        </div>
+        <div class="bg-[#162E20] border border-[#2A4D37] p-3 rounded-lg">
+          <div class="text-xs text-white/50 uppercase">Принят взнос</div>
+          <div id="counter-revenue" class="font-sport text-3xl sm:text-4xl text-amber-400 font-bold">0 ₽</div>
+        </div>
+        <div class="bg-[#162E20] border border-[#2A4D37] p-3 rounded-lg">
+          <div class="text-xs text-white/50 uppercase">Свободно карт в БД</div>
+          <div id="counter-free-maps" class="font-sport text-3xl sm:text-4xl text-sky-400 font-bold">…</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CAMERA SCANNER MODAL -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div class="bg-[#14291D] border-2 border-emerald-500 rounded-2xl max-w-md w-full p-4 relative shadow-2xl flex flex-col items-center">
+      <div class="w-full flex items-center justify-between pb-2 border-b border-[#2A4D37] mb-3">
+        <span id="camera-modal-title" class="text-xs font-mono font-bold text-emerald-400 uppercase">Сканирование камерой</span>
+        <button onclick="closeCameraScanner()" class="text-white/60 hover:text-white text-xl font-bold w-8 h-8 rounded-full bg-stone-800 flex items-center justify-center">&times;</button>
+      </div>
+      <!-- Переключатель формата: QR или линейный штрихкод -->
+      <div class="w-full grid grid-cols-2 gap-2 mb-3 font-mono text-xs font-bold">
+        <button id="cam-mode-qr" type="button" onclick="setScanFormat('qr')" class="py-2 rounded-lg border-2 border-emerald-400 bg-emerald-600 text-white transition">QR-код</button>
+        <button id="cam-mode-barcode" type="button" onclick="setScanFormat('barcode')" class="py-2 rounded-lg border-2 border-[#2A4D37] bg-[#1C3828] text-white/60 transition">Штрихкод CODE128</button>
+      </div>
+      <div id="camera-reader-box" class="w-full aspect-square bg-black rounded-xl overflow-hidden relative border border-[#2A4D37] flex items-center justify-center">
+        <div id="qr-reader" class="w-full h-full"></div>
+      </div>
+      <div id="camera-hint" class="text-[11px] font-mono text-white/70 mt-3 text-center">
+        Наведите камеру смартфона на QR-код билета или карты
+      </div>
+      <label class="w-full bg-[#2A4D37] hover:bg-[#39694B] text-emerald-200 py-2.5 rounded-xl text-xs font-mono font-bold flex items-center justify-center gap-2 cursor-pointer mt-2 border border-emerald-500/30">
+        <input type="file" id="registrar-file-scan" accept="image/*" capture="environment" class="hidden" onchange="handleRegistrarFileScan(event)">
+        📸 Снимок камерой (если видеопоток заблокирован)
+      </label>
+      <button onclick="closeCameraScanner()" class="mt-2 w-full bg-[#1C3828] hover:bg-[#284F39] text-white py-2.5 rounded-xl text-xs font-mono font-bold">
+        Закрыть камеру
+      </button>
+    </div>
+  </div>
+
+  <!-- FOOTER NOTIFICATION & QUICK SWITCHER -->
+  <footer class="bg-[#0D1A12] border-t border-[#2A4D37] px-4 py-2.5 flex flex-wrap items-center justify-between text-xs font-mono text-white/60">
+    <div class="flex items-center gap-3">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span>СИСТЕМА: СВЯЗЬ СО ШТАБОМ СТАБИЛЬНА (LAN 1 Gbit / Backup LTE)</span>
+    </div>
+    <div class="flex items-center gap-4 mt-1 sm:mt-0">
+      <a href="marker_terminal.html" class="text-emerald-400 hover:underline">Перейти в Терминал КП &rarr;</a>
+      <a href="safety_dashboard.html" class="text-[#FF542E] hover:underline">Ситуационный центр &rarr;</a>
+    </div>
+  </footer>
+
+  <!-- AUDIO FEEDBACK SYNTHESIZER (No external audio files needed) -->
+  <script>
+    // Audio Context Synthesizer for high-throughput beep feedback
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playBeep(freq = 880, duration = 0.08, type = 'sine') {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch(e) {
+        console.log("Audio not allowed yet");
+      }
+    }
+
+    function playSuccessChime() {
+      playBeep(587.33, 0.08); // D5
+      setTimeout(() => playBeep(880, 0.12), 90); // A5
+    }
+
+    function playErrorBuzzer() {
+      playBeep(220, 0.25, 'sawtooth');
+    }
+  </script>
+
+  <!-- TERMINAL CORE LOGIC -->
+  <script>
+    // --- Состояние терминала ---
+    let currentUser = null;        // MeResponse (текущий оператор)
+    let currentForm = null;        // RegistrarFormItem — активная анкета
+    let sessionIssued = 0;         // стартов, зафиксированных за смену
+    let sessionPayments = 0;       // оплат, принятых на старте
+    let sessionRevenue = 0;        // сумма принятых на старте взносов, ₽
+    let routes = [];               // маршруты для фильтров (GET /api/v1/routes)
+    let searchTimer = null;
+
+    // Справочные цены для статистики (в API цены пока нет)
+    const ROUTE_PRICES = { 10: 400, 17: 450, 33: 500, 50: 600 };
+    const DEFAULT_PRICE = 450;
+
+    const ROUTE_COLORS = { 10: '#EAB308', 17: '#15803D', 33: '#1D4ED8', 50: '#C2410C' };
+
+    // Права на привязку физических карт: POST /api/v1/typist/match — только typist/admin
+    const canBindMaps = () => currentUser && (currentUser.role === 'admin' || currentUser.role === 'typist');
+
+    // Шторка привязки карт: свернута по умолчанию, разворачивается по клику
+    function toggleCardBind() {
+      const body = document.getElementById('card-bind-body');
+      const chevron = document.getElementById('card-bind-chevron');
+      const isOpen = !body.classList.contains('hidden');
+      body.classList.toggle('hidden', isOpen);
+      chevron.style.transform = isOpen ? '' : 'rotate(180deg)';
+      if (!isOpen) {
+        const inp = document.getElementById('card-id-input');
+        if (inp && !currentForm) MPToast.show('Сначала загрузите анкету участника (Шаг 1)', 'warn');
+        if (inp) inp.focus();
+      }
+    }
+
+    // Dev-функции видны только в demo-режиме (?demo=1 в адресной строке)
+    function isDemoMode() {
+      try { return new URLSearchParams(window.location.search).get('demo') === '1'; } catch (e) { return false; }
+    }
+    // Приём оплаты на старте: POST /api/v1/participants/{id}/pay — доступен user/admin
+    const canAcceptPayment = () => currentUser && currentUser.role === 'admin';
+
+    function routeDistance(routeName) {
+      const m = /(\d+)\s*км/i.exec(routeName || '');
+      return m ? parseInt(m[1], 10) : null;
+    }
+
+    function routePrice(routeName) {
+      const d = routeDistance(routeName);
+      return ROUTE_PRICES[d] || DEFAULT_PRICE;
+    }
+
+    // DOM Elements
+    const formInput = document.getElementById('form-id-input');
+    const cardInput = document.getElementById('card-id-input');
+    const step1Card = document.getElementById('step1-card');
+    const step2Card = document.getElementById('step2-card');
+    const emptyState = document.getElementById('empty-state');
+    const loadedState = document.getElementById('loaded-state');
+    const successOverlay = document.getElementById('success-overlay');
+    const unpaidActionBox = document.getElementById('unpaid-action-box');
+    const paymentStatusBadge = document.getElementById('payment-status-badge');
+    const terminalBody = document.getElementById('terminal-body');
+
+    window.resetTimer = null;
+
+    // Clock
+    setInterval(() => {
+      const d = new Date();
+      document.getElementById('live-clock').textContent = d.toTimeString().split(' ')[0];
+    }, 1000);
+
+    // Handle Form ID Scan / Input: Enter — точный поиск по Form ID или общий поиск
+    formInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        processTicketLookup(formInput.value.trim());
+      }
+    });
+
+    // Живой поиск (debounce): подсказки по мере ввода
+    formInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const q = formInput.value.trim();
+      if (q.length < 2) {
+        renderSearchResults(null);
+        return;
+      }
+      searchTimer = setTimeout(async () => {
+        try {
+          const data = await apiRequest('/api/v1/registrar/search?limit=6&query=' + encodeURIComponent(q));
+          renderSearchResults(data.forms || []);
+        } catch (err) {
+          renderSearchResults(null);
+        }
+      }, 300);
+    });
+
+    // Handle Card Barcode Scan / Input (привязка физической карты, admin/typist)
+    cardInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        bindCardBarcode(cardInput.value.trim());
+      }
+    });
+
+    // Global Hotkeys
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        formInput.focus();
+        formInput.select();
+      } else if (e.key === 'Escape') {
+        resetTerminal();
+      } else if (e.key === 'Enter' && e.target === document.body && currentForm && currentForm.payment_status === 'paid') {
+        e.preventDefault();
+        issueCard();
+      } else if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && currentForm && currentForm.payment_status !== 'paid') {
+        e.preventDefault();
+        acceptOnSitePayment('card');
+      }
+    });
+
+    // --- Поиск и загрузка анкет (GET /api/v1/registrar/search, GET /api/v1/registrar/forms/{form_id}) ---
+
+    function formFio(form) {
+      return [form.surname, form.name, form.middle_name].filter(Boolean).join(' ');
+    }
+
+    function genderLabel(gender) {
+      if (gender === 'male') return 'Мужчина';
+      if (gender === 'female') return 'Женщина';
+      return '—';
+    }
+
+    function calcAge(dateOfBirth) {
+      const born = new Date(dateOfBirth);
+      if (isNaN(born.getTime())) return null;
+      const now = new Date();
+      let age = now.getFullYear() - born.getFullYear();
+      const monthDiff = now.getMonth() - born.getMonth();
+      if (monthDiff < 0 || (monthDiff === 0 && now.getDate() < born.getDate())) age--;
+      return age;
+    }
+
+    function ageWord(age) {
+      if (age % 10 === 1 && age !== 11) return 'год';
+      if (age % 10 >= 2 && age % 10 <= 4 && (age < 12 || age > 14)) return 'года';
+      return 'лет';
+    }
+
+    // Выпадающий список результатов живого поиска
+    function renderSearchResults(forms) {
+      let box = document.getElementById('search-results');
+      if (!box) return;
+      if (!forms || forms.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = forms.map(f => `
+        <button type="button" onclick="selectSearchResult('${f.form_id}')" class="w-full text-left px-3 py-2 hover:bg-[#20402C] transition flex items-center justify-between gap-2 border-b border-[#2A4D37] last:border-b-0">
+          <div>
+            <div class="text-sm font-bold text-white">${formFio(f)}</div>
+            <div class="text-[10px] font-mono text-white/50">${f.form_id} • ${f.route_name}</div>
+          </div>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border ${f.payment_status === 'paid' ? 'text-emerald-300 border-emerald-500/50' : 'text-amber-300 border-amber-500/50'}">
+            ${f.payment_status === 'paid' ? 'оплачен' : 'не оплачен'}
+          </span>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    async function selectSearchResult(formId) {
+      renderSearchResults(null);
+      formInput.value = formId;
+      await processTicketLookup(formId);
+    }
+
+    // Обработка ввода/сканирования: точный Form ID -> анкета; иначе -> поиск
+    async function processTicketLookup(rawInput) {
+      const input = (rawInput || '').trim();
+      if (!input) return;
+      clearTimeout(window.resetTimer);
+      renderSearchResults(null);
+
+      playBeep(700, 0.08);
+
+      // 1. Пробуем точный поиск по номеру анкеты (например, после скана QR)
+      try {
+        const form = await apiRequest('/api/v1/registrar/forms/' + encodeURIComponent(input));
+        loadForm(form);
+        return;
+      } catch (err) {
+        if (err.status !== 404) {
+          playErrorBuzzer();
+          MPToast.show('Ошибка связи с сервером: ' + err.message, 'error');
+          return;
+        }
+      }
+
+      // 2. Fallback: поиск по ФИО, телефону, email
+      try {
+        const data = await apiRequest('/api/v1/registrar/search?limit=10&query=' + encodeURIComponent(input));
+        const forms = data.forms || [];
+        if (forms.length === 1) {
+          loadForm(forms[0]);
+        } else if (forms.length > 1) {
+          renderSearchResults(forms);
+          playErrorBuzzer();
+          MPToast.show('Найдено анкет: ' + forms.length + '. Выберите нужную из списка под полем ввода.', 'info');
+        } else {
+          playErrorBuzzer();
+          MPToast.show('ОШИБКА: Анкета или участник "' + input + '" не найдены в базе регистрации!\nПроверьте QR-код билета или выполните поиск по ФИО / телефону / email.', 'error');
+          formInput.select();
+        }
+      } catch (err) {
+        playErrorBuzzer();
+        MPToast.show('Ошибка поиска: ' + err.message, 'error');
+      }
+    }
+
+    // Отрисовка карточки участника
+    function loadForm(form) {
+      currentForm = form;
+      emptyState.classList.add('hidden');
+      loadedState.classList.remove('hidden');
+      loadedState.classList.add('flex');
+
+      const distNum = routeDistance(form.route_name);
+      const routeColor = ROUTE_COLORS[distNum] || '#15803D';
+      const age = calcAge(form.date_of_birth);
+
+      const badge = document.getElementById('route-badge');
+      badge.textContent = form.route_name.toUpperCase();
+      badge.style.backgroundColor = routeColor;
+
+      document.getElementById('display-form-id').textContent = form.form_id;
+      document.getElementById('display-fio').textContent = formFio(form).toUpperCase();
+      document.getElementById('display-subtext').textContent =
+        `${genderLabel(form.gender)}${age !== null ? `, ${form.date_of_birth} г.р. (${age} ${ageWord(age)})` : ''}`;
+      document.getElementById('display-phone').textContent = 'Тел: ' + (form.phone_number || '—');
+      document.getElementById('display-email').textContent = form.email || '—';
+
+      // Блок статуса старта
+      const startedBox = document.getElementById('started-info-box');
+      if (form.has_started) {
+        startedBox.classList.remove('hidden');
+        document.getElementById('started-info-text').textContent = 'Участник уже стартовал';
+        document.getElementById('started-info-map').textContent = form.map_barcode ? 'Карта: ' + form.map_barcode : '';
+      } else {
+        startedBox.classList.add('hidden');
+      }
+
+      // Оплата
+      if (form.payment_status === 'paid') {
+        unpaidActionBox.classList.add('hidden');
+        paymentStatusBadge.className = "px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/50";
+        paymentStatusBadge.innerHTML = `<svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> ВЗНОС ОПЛАЧЕН`;
+        activateStep2();
+      } else {
+        unpaidActionBox.classList.remove('hidden');
+        paymentStatusBadge.className = "px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 bg-red-500/20 text-red-300 border border-red-500/50";
+        paymentStatusBadge.innerHTML = `<svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg> НЕ ОПЛАЧЕНО`;
+        document.getElementById('unpaid-hint').textContent = canAcceptPayment()
+          ? `Выдача карты запрещена. Примите оплату на старте (взнос ${routePrice(form.route_name)} ₽).`
+          : 'Выдача карты запрещена. Участник может оплатить взнос в личном кабинете (user_cabinet.html).';
+        document.getElementById('unpaid-admin-actions').classList.toggle('hidden', !canAcceptPayment());
+        deactivateStep2();
+      }
+
+      // Панель привязки физических карт (admin/typist)
+      document.getElementById('card-bind-box').classList.toggle('hidden', !canBindMaps());
+      document.getElementById('free-maps-toolbar').classList.toggle('hidden', !canBindMaps());
+      if (canBindMaps()) loadFreeMaps();
+
+      cardInput.value = '';
+    }
+
+    function activateStep2() {
+      step2Card.classList.remove('opacity-60', 'pointer-events-none');
+      step2Card.classList.add('ring-2', 'ring-amber-500');
+      const btn = document.getElementById('btn-issue-card');
+      btn.disabled = false;
+      btn.focus();
+      document.getElementById('issue-hint').textContent = 'Проверьте данные участника и нажмите кнопку (или Enter)';
+    }
+
+    function deactivateStep2() {
+      step2Card.classList.add('opacity-60', 'pointer-events-none');
+      step2Card.classList.remove('ring-2', 'ring-amber-500');
+      document.getElementById('btn-issue-card').disabled = true;
+      document.getElementById('issue-hint').textContent = 'Выдача карты запрещена: взнос не оплачен';
+    }
+
+    // --- Выдача карты и старт (POST /api/v1/registrar/issue-card, идемпотентно) ---
+    async function issueCard() {
+      if (!currentForm || currentForm.payment_status !== 'paid') return;
+      const btn = document.getElementById('btn-issue-card');
+      btn.disabled = true;
+      btn.textContent = '⏳ ФИКСАЦИЯ СТАРТА...';
+
+      try {
+        const data = await apiRequest('/api/v1/registrar/issue-card', {
+          method: 'POST',
+          body: { form_id: currentForm.form_id }
+        });
+
+        if (data.status === 'issued') {
+          sessionIssued++;
+          updateStats();
+          playSuccessChime();
+          document.getElementById('success-details').textContent =
+            `${formFio(currentForm).toUpperCase()} • ${currentForm.form_id}`;
+          successOverlay.classList.remove('hidden');
+          terminalBody.classList.add('flash-success');
+
+          clearTimeout(window.resetTimer);
+          window.resetTimer = setTimeout(() => resetTerminal(), 1500);
+        } else if (data.status === 'already_started') {
+          playErrorBuzzer();
+          MPToast.show('⚠ Участник уже стартовал ранее.' + (data.barcode ? '\nПривязанная карта: ' + data.barcode : ''), 'warn');
+          await refreshCurrentForm();
+        } else {
+          playBeep(1000, 0.1);
+          MPToast.show('Ответ системы: ' + (data.message || data.status), 'info');
+          await refreshCurrentForm();
+        }
+      } catch (err) {
+        playErrorBuzzer();
+        if (err.status === 409) {
+          MPToast.show('⛔ ' + err.message + '\n\nУчастник должен оплатить взнос перед выдачей карты.', 'error');
+          await refreshCurrentForm();
+        } else {
+          MPToast.show('Не удалось выдать карту: ' + err.message, 'error');
+        }
+      } finally {
+        btn.textContent = '🎟 Выдать карту и стартовать';
+      }
+    }
+
+    async function refreshCurrentForm() {
+      if (!currentForm) return null;
+      try {
+        const form = await apiRequest('/api/v1/registrar/forms/' + encodeURIComponent(currentForm.form_id));
+        currentForm = form;
+        loadForm(form);
+        return form;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // --- Оплата на старте (POST /api/v1/participants/{id}/pay, только admin) ---
+    async function acceptOnSitePayment(method) {
+      if (!currentForm || currentForm.payment_status === 'paid') return;
+      if (!canAcceptPayment()) {
+        playErrorBuzzer();
+        MPToast.show('Приём оплаты на старте доступен только роли admin.\nУчастник может оплатить взнос в личном кабинете (user_cabinet.html).', 'warn');
+        return;
+      }
+      try {
+        playBeep(1000, 0.1);
+        await apiRequest('/api/v1/participants/' + currentForm.participant_id + '/pay', {
+          method: 'POST',
+          body: { payment_method: method }
+        });
+        sessionPayments++;
+        sessionRevenue += routePrice(currentForm.route_name);
+        updateStats();
+        await refreshCurrentForm();
+      } catch (err) {
+        playErrorBuzzer();
+        MPToast.show('⛔ Оплата не прошла: ' + err.message, 'error');
+      }
+    }
+
+    // --- Привязка физической карты (POST /api/v1/typist/match, только typist/admin) ---
+    async function bindCardBarcode(rawBarcode) {
+      const barcode = (rawBarcode || '').trim();
+      if (!barcode) return;
+      if (!currentForm) {
+        playErrorBuzzer();
+        MPToast.show('Сначала загрузите анкету участника (Шаг 1)!', 'warn');
+        return;
+      }
+      if (!canBindMaps()) {
+        playErrorBuzzer();
+        MPToast.show('Привязка физических карт доступна только ролям typist/admin.', 'warn');
+        return;
+      }
+      if (currentForm.map_barcode) {
+        playErrorBuzzer();
+        MPToast.show('У участника уже есть привязанная карта: ' + currentForm.map_barcode + '\nПовторная привязка не требуется.', 'info');
+        cardInput.select();
+        return;
+      }
+      try {
+        const data = await apiRequest('/api/v1/typist/match', {
+          method: 'POST',
+          body: { barcode: barcode, form_id: currentForm.form_id }
+        });
+        playSuccessChime();
+        cardInput.value = '';
+        MPToast.show('🗺 ' + data.message + '\nКарта ' + data.barcode + ' привязана к ' + currentForm.form_id, 'success');
+        await refreshCurrentForm();
+        loadFreeMaps(true);
+      } catch (err) {
+        playErrorBuzzer();
+        cardInput.select();
+        MPToast.show('❌ Не удалось привязать карту: ' + err.message, 'error');
+      }
+    }
+
+    // Свободные карты из БД (GET /api/v1/typist/unlinked)
+    async function loadFreeMaps() {
+      if (!canBindMaps()) return;
+      try {
+        const data = await apiRequest('/api/v1/typist/unlinked?limit=6');
+        const maps = data.maps || [];
+        document.getElementById('free-maps-count').textContent = data.total;
+        document.getElementById('counter-free-maps').textContent = data.total;
+        const list = document.getElementById('free-maps-list');
+        if (!list) return;
+        list.innerHTML = maps.map(m => `
+          <div class="bg-white text-black p-2 rounded-lg inline-flex flex-col items-center border-2 border-amber-400">
+            <div id="free-map-qr-${m.id}"></div>
+            <button type="button" onclick="bindCardBarcode('${m.barcode}')" class="mt-1 text-[10px] bg-emerald-600 hover:bg-emerald-500 text-white font-mono font-bold px-2 py-0.5 rounded">Привязать &rarr;</button>
+          </div>
+        `).join('') || '<span class="text-[11px] font-mono text-white/40">свободных карт нет — создайте партию через POST /api/v1/admin/maps/batch</span>';
+        if (typeof QRCode !== 'undefined') {
+          maps.forEach(m => {
+            const el = document.getElementById('free-map-qr-' + m.id);
+            if (el) new QRCode(el, { text: m.barcode, width: 76, height: 76, correctLevel: QRCode.CorrectLevel.M });
+          });
+        }
+      } catch (err) {
+        document.getElementById('free-maps-count').textContent = '—';
+        document.getElementById('counter-free-maps').textContent = '—';
+      }
+    }
+
+    function showFreeMaps() {
+      if (!currentForm) return;
+      const toolbar = document.getElementById('free-maps-toolbar');
+      if (toolbar) {
+        toolbar.classList.remove('hidden');
+        loadFreeMaps();
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('counter-total').textContent = sessionIssued;
+      document.getElementById('counter-payments').textContent = sessionPayments;
+      document.getElementById('counter-revenue').textContent = sessionRevenue.toLocaleString('ru-RU') + ' ₽';
+    }
+
+    function resetTerminal() {
+      currentForm = null;
+      formInput.value = '';
+      cardInput.value = '';
+      emptyState.classList.remove('hidden');
+      loadedState.classList.add('hidden');
+      loadedState.classList.remove('flex');
+      successOverlay.classList.add('hidden');
+      terminalBody.classList.remove('flash-success', 'flash-error');
+      renderSearchResults(null);
+      deactivateStep2();
+      formInput.focus();
+    }
+
+    // Быстрый тест: берём реальные анкеты из БД
+    async function simulateScanTicket() {
+      try {
+        const data = await apiRequest('/api/v1/registrar/search?limit=5');
+        const forms = data.forms || [];
+        if (forms.length === 0) {
+          playErrorBuzzer();
+          MPToast.show('В базе пока нет анкет. Зарегистрируйте участников через личный кабинет (user_cabinet.html).', 'info');
+          return;
+        }
+        const randomForm = forms[Math.floor(Math.random() * forms.length)];
+        formInput.value = randomForm.form_id;
+        await processTicketLookup(randomForm.form_id);
+      } catch (err) {
+        playErrorBuzzer();
+        MPToast.show('Не удалось получить список анкет: ' + err.message, 'error');
+      }
+    }
+
+    // Фильтры по маршрутам (GET /api/v1/routes — публичный эндпоинт)
+    async function loadRouteChips() {
+      const box = document.getElementById('route-chips');
+      try {
+        const data = await apiRequest('/api/v1/routes', { auth: false });
+        routes = (data.routes || []).filter(r => r.is_active);
+      } catch (e) {
+        routes = [];
+      }
+      if (!box) return;
+      if (routes.length === 0) {
+        box.innerHTML = '<span class="text-[11px] text-amber-400 font-mono">маршруты не заведены в БД</span>';
+        return;
+      }
+      box.innerHTML = routes.map(r => `
+        <button onclick="filterByRoute(${r.id})" class="text-xs bg-[#122419] hover:bg-[#20402C] text-emerald-300 px-2 py-1 rounded font-mono border border-[#2A4D37]">
+          ${r.distance} км
+        </button>
+      `).join('');
+    }
+
+    async function filterByRoute(routeId) {
+      try {
+        const data = await apiRequest('/api/v1/registrar/search?limit=10&route_id=' + routeId);
+        const forms = data.forms || [];
+        if (forms.length === 0) {
+          playErrorBuzzer();
+          MPToast.show('По этому маршруту анкет не найдено.', 'info');
+          return;
+        }
+        renderSearchResults(forms);
+      } catch (err) {
+        playErrorBuzzer();
+        MPToast.show('Ошибка поиска: ' + err.message, 'error');
+      }
+    }
+
+    // --- HTML5 LIVE CAMERA SCANNER (Mobile & Web) ---
+    let html5QrScanner = null;
+    let currentScanTarget = 'form';
+    let currentScanFormat = 'qr'; // 'qr' | 'barcode' — переключается в окне камеры
+
+    function updateScanFormatUI() {
+      const qrBtn = document.getElementById('cam-mode-qr');
+      const bcBtn = document.getElementById('cam-mode-barcode');
+      if (!qrBtn || !bcBtn) return;
+      const activeCls = ['border-emerald-400', 'bg-emerald-600', 'text-white'];
+      const idleCls = ['border-[#2A4D37]', 'bg-[#1C3828]', 'text-white/60'];
+      qrBtn.classList.add(...(currentScanFormat === 'qr' ? activeCls : idleCls));
+      qrBtn.classList.remove(...(currentScanFormat === 'qr' ? idleCls : activeCls));
+      bcBtn.classList.add(...(currentScanFormat === 'barcode' ? activeCls : idleCls));
+      bcBtn.classList.remove(...(currentScanFormat === 'barcode' ? idleCls : activeCls));
+    }
+
+    function setScanFormat(format) {
+      if (currentScanFormat === format) return;
+      currentScanFormat = format;
+      updateScanFormatUI();
+      updateCameraTexts();
+      // Рамка и набор форматов применяются только при перезапуске потока
+      const modal = document.getElementById('camera-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        restartScanner();
+      }
+    }
+
+    function buildScanConfig() {
+      const config = currentScanFormat === 'barcode'
+        ? { fps: 15, qrbox: { width: 340, height: 140 } }   // линейный код — широкая рамка
+        : { fps: 15, qrbox: { width: 260, height: 260 } };  // QR — квадрат
+      try {
+        // Ограничиваем формат, чтобы камера не тратила время на лишние типы кодов
+        config.formatsToSupport = [currentScanFormat === 'barcode'
+          ? Html5QrcodeSupportedFormats.CODE_128
+          : Html5QrcodeSupportedFormats.QR_CODE];
+      } catch (e) { /* старая версия библиотеки — читаем все форматы */ }
+      return config;
+    }
+
+    function updateCameraTexts() {
+      const what = currentScanTarget === 'form' ? 'билета' : 'карты';
+      const modalTitle = document.getElementById('camera-modal-title');
+      if (modalTitle) {
+        modalTitle.textContent = currentScanFormat === 'qr'
+          ? `Сканирование QR-кода ${what}`
+          : `Сканирование штрихкода ${what} (CODE128)`;
+      }
+      const hint = document.getElementById('camera-hint');
+      if (hint) {
+        hint.textContent = currentScanFormat === 'qr'
+          ? `Наведите камеру на QR-код ${what}`
+          : `Наведите камеру на линейный штрихкод (CODE128) ${what}`;
+      }
+    }
+
+    async function startScanning() {
+      if (!html5QrScanner) {
+        html5QrScanner = new Html5Qrcode("qr-reader");
+      }
+      await html5QrScanner.start(
+        { facingMode: "environment" },
+        buildScanConfig(),
+        (decodedText) => {
+          // Код сканируется как есть: баркоды в БД в смешанном регистре, точный
+          // поиск/привязка на бэкенде регистрозависимы.
+          const code = decodedText.trim();
+          playSuccessChime();
+          closeCameraScanner();
+          if (currentScanTarget === 'form') {
+            formInput.value = code;
+            processTicketLookup(code);
+          } else {
+            cardInput.value = code;
+            bindCardBarcode(code);
+          }
+        },
+        () => { /* кадры без кода — норма */ }
+      );
+    }
+
+    async function restartScanner() {
+      if (html5QrScanner) {
+        try { await html5QrScanner.stop(); } catch (e) { /* уже остановлен */ }
+        try { html5QrScanner.clear(); } catch (e) { /* noop */ }
+      }
+      try {
+        await startScanning();
+      } catch (err) {
+        console.log('Camera restart error:', err);
+      }
+    }
+
+    async function openCameraScanner(target) {
+      currentScanTarget = target;
+      const hasWebcam = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+      if (!hasWebcam) {
+        // Safari iOS over HTTP restricts WebRTC camera streaming.
+        // Directly trigger native iOS camera snapshot!
+        const fileInput = document.getElementById('registrar-file-scan');
+        if (fileInput) fileInput.click();
+        return;
+      }
+
+      updateCameraTexts();
+      updateScanFormatUI();
+      document.getElementById('camera-modal').classList.remove('hidden');
+
+      try {
+        await startScanning();
+      } catch (err) {
+        console.log('Camera error, fallback to snapshot:', err);
+        closeCameraScanner();
+        const fileInput = document.getElementById('registrar-file-scan');
+        if (fileInput) fileInput.click();
+      }
+    }
+
+    async function downscaleImage(file, maxDimension = 1000) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let width = img.width;
+            let height = img.height;
+            if (width > maxDimension || height > maxDimension) {
+              if (width > height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const resized = new File([blob], file.name || "scan.jpg", { type: 'image/jpeg' });
+                resolve(resized);
+              } else {
+                resolve(file);
+              }
+            }, 'image/jpeg', 0.92);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleRegistrarFileScan(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        if (!html5QrScanner) {
+          html5QrScanner = new Html5Qrcode("qr-reader");
+        }
+        const processedFile = await downscaleImage(file, 1000);
+        const decodedText = await html5QrScanner.scanFile(processedFile, false);
+        // Код сканируется как есть: баркоды в БД в смешанном регистре, точный
+        // поиск/привязка на бэкенде регистрозависимы.
+        const code = decodedText.trim();
+        playSuccessChime();
+        closeCameraScanner();
+        if (currentScanTarget === 'form') {
+          formInput.value = code;
+          processTicketLookup(code);
+        } else {
+          cardInput.value = code;
+          bindCardBarcode(code);
+        }
+      } catch (err) {
+        MPToast.show('Не удалось распознать код на снимке: ' + (err.message || err) + '\n\nСовет: держите камеру ближе к QR-коду или снимайте при ровном свете.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function closeCameraScanner() {
+      document.getElementById('camera-modal').classList.add('hidden');
+      if (html5QrScanner) {
+        try {
+          await html5QrScanner.stop();
+        } catch(e) {}
+      }
+    }
+
+    function openCardsSheetModal() {
+      document.getElementById('cards-sheet-modal').classList.remove('hidden');
+      renderLiveSamples();
+    }
+
+    // Живые образцы: реальные анкеты из БД + свободные карты (для admin/typist)
+    async function renderLiveSamples() {
+      const ticketsBox = document.getElementById('live-tickets-box');
+      const mapsBox = document.getElementById('live-maps-box');
+      if (!ticketsBox) return;
+
+      ticketsBox.innerHTML = '<span class="col-span-full text-center text-white/40 font-mono text-xs py-4">загрузка…</span>';
+      if (mapsBox) mapsBox.innerHTML = '<span class="col-span-full text-center text-white/40 font-mono text-xs py-4">загрузка…</span>';
+
+      // 1. Реальные билеты из БД (QR)
+      try {
+        const data = await apiRequest('/api/v1/registrar/search?limit=4');
+        const forms = data.forms || [];
+        ticketsBox.innerHTML = forms.length === 0
+          ? '<span class="col-span-full text-center text-amber-400 font-mono text-xs py-4">В БД нет анкет. Зарегистрируйте участников в личном кабинете.</span>'
+          : forms.map(f => `
+            <div class="bg-black/40 border border-[#2A4D37] rounded-xl p-3 flex flex-col items-center text-center">
+              <span class="text-[10px] ${f.payment_status === 'paid' ? 'text-emerald-400' : 'text-amber-400'} font-bold uppercase mb-1">${f.payment_status === 'paid' ? 'Оплачен' : 'Не оплачен'} • ${f.route_name}</span>
+              <div class="bg-white p-2 rounded-lg my-1.5 shadow flex items-center justify-center min-w-[120px] min-h-[120px]">
+                <div id="live-qr-${f.participant_id}"></div>
+              </div>
+              <span class="text-white font-bold text-xs tracking-wider break-all">${f.form_id}</span>
+              <span class="text-white/60 text-[10px] font-mono">${formFio(f)}</span>
+              <button onclick="useSampleCode('form', '${f.form_id}')" class="mt-2 text-[10px] bg-[#2A4D37] hover:bg-[#39694B] text-sky-200 px-3 py-1 rounded">
+                Вставить в терминал
+              </button>
+            </div>
+          `).join('');
+        if (typeof QRCode !== 'undefined') {
+          forms.forEach(f => {
+            const el = document.getElementById('live-qr-' + f.participant_id);
+            if (el) new QRCode(el, { text: f.form_id, width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M });
+          });
+        }
+      } catch (err) {
+        ticketsBox.innerHTML = `<span class="col-span-full text-center text-red-400 font-mono text-xs py-4">Ошибка: ${err.message}</span>`;
+      }
+
+      // 2. Свободные карты из БД (только admin/typist — эндпоинт /typist/unlinked)
+      if (mapsBox) {
+        if (!canBindMaps()) {
+          mapsBox.innerHTML = '<span class="col-span-full text-center text-white/40 font-mono text-xs py-4">Привязка карт доступна ролям typist/admin</span>';
+        } else {
+          try {
+            const data = await apiRequest('/api/v1/typist/unlinked?limit=6');
+            const maps = data.maps || [];
+            mapsBox.innerHTML = maps.length === 0
+              ? '<span class="col-span-full text-center text-amber-400 font-mono text-xs py-4">Свободных карт нет. Создайте партию: POST /api/v1/admin/maps/batch.</span>'
+              : maps.map(m => `
+                <div class="bg-black/40 border border-[#2A4D37] rounded-xl p-3 flex flex-col items-center text-center">
+                  <span class="text-[10px] text-sky-400 font-bold uppercase mb-1">Свободная карта</span>
+                  <div class="bg-white p-2 rounded-lg my-1.5 shadow flex items-center justify-center h-[100px] w-[100px]">
+                    <div id="live-map-qr-${m.id}"></div>
+                  </div>
+                  <span class="text-white font-bold text-[10px] tracking-wider break-all">${m.barcode}</span>
+                  <button onclick="useSampleCode('card', '${m.barcode}')" class="mt-2 text-[10px] bg-[#2A4D37] hover:bg-[#39694B] text-emerald-200 px-3 py-1 rounded">
+                    Выдать эту карту
+                  </button>
+                </div>
+              `).join('');
+            if (typeof QRCode !== 'undefined') {
+              maps.forEach(m => {
+                const el = document.getElementById('live-map-qr-' + m.id);
+                if (el) new QRCode(el, { text: m.barcode, width: 80, height: 80, correctLevel: QRCode.CorrectLevel.M });
+              });
+            }
+          } catch (err) {
+            mapsBox.innerHTML = `<span class="col-span-full text-center text-red-400 font-mono text-xs py-4">Карты: ${err.message}</span>`;
+          }
+        }
+      }
+    }
+
+    function closeCardsSheetModal() {
+      document.getElementById('cards-sheet-modal').classList.add('hidden');
+    }
+
+    function useSampleCode(type, code) {
+      closeCardsSheetModal();
+      if (type === 'form') {
+        formInput.value = code;
+        processTicketLookup(code);
+      } else {
+        cardInput.value = code;
+        bindCardBarcode(code);
+      }
+    }
+
+    // Startup lifecycle: защита страницы + загрузка справочников
+    window.addEventListener('DOMContentLoaded', async () => {
+      // Доступ: registrar, organizer, admin (как x-roles на бэкенде)
+      const me = await requireAuth();
+      if (!me) return;
+      currentUser = me;
+
+      const operatorEl = document.getElementById('operator-name');
+      if (operatorEl) operatorEl.textContent = `${me.username} (${me.role})`;
+
+      document.getElementById('counter-free-maps').textContent = canBindMaps() ? '…' : '—';
+      await loadRouteChips();
+      if (canBindMaps()) loadFreeMaps();
+
+      // Тест-скан — dev-кнопка, в проде скрыта
+      const testBtn = document.getElementById('btn-test-scan');
+      if (testBtn && !isDemoMode()) testBtn.classList.add('hidden');
+
+      // Auto-open modal if opened with ?open=cards or lookup participant if ?form_id=...
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('open') === 'cards') {
+        openCardsSheetModal();
+      }
+      const formParam = urlParams.get('form_id') || urlParams.get('lookup');
+      if (formParam) {
+        formInput.value = formParam;
+        await processTicketLookup(formParam);
+      }
+    });
+  </script>
+
+  <!-- MODAL: ВИРТУАЛЬНЫЕ КАРТЫ И QR ДЛЯ СКАНИРОВАНИЯ С ТЕЛЕФОНА -->
+  <div id="cards-sheet-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <div class="bg-[#14291D] border-2 border-amber-500 rounded-3xl max-w-2xl w-full p-5 sm:p-6 relative shadow-2xl flex flex-col max-h-[90vh] overflow-y-auto">
+      <div class="w-full flex items-center justify-between pb-3 border-b border-[#2A4D37] mb-4">
+        <div>
+          <span class="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider block">Витрина образцов для демонстрации</span>
+          <h3 class="text-base font-display font-bold text-white">QR-билеты и карты маршрутов</h3>
+          <p class="text-[11px] font-mono text-white/60">Наведите камеру смартфона на эти коды на экране ноутбука для сканирования</p>
+        </div>
+        <button onclick="closeCardsSheetModal()" class="text-white/60 hover:text-white text-xl font-bold w-8 h-8 rounded-full bg-stone-800 flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
+        <!-- Real tickets from DB (rendered via JS) -->
+        <div id="live-tickets-box" class="contents"></div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-[#2A4D37]">
+        <div class="text-[10px] font-mono text-amber-400 uppercase tracking-wider mb-2">Свободные карты из БД (привязка через POST /api/v1/typist/match)</div>
+        <div id="live-maps-box" class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs"></div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-[#2A4D37] flex flex-wrap items-center justify-between gap-2">
+        <button onclick="renderLiveSamples()" class="bg-amber-500 hover:bg-amber-400 text-black px-4 py-2 rounded-xl font-bold font-mono text-xs shadow transition">
+          ↻ Обновить данные из БД
+        </button>
+        <button onclick="closeCardsSheetModal()" class="bg-[#1C3828] hover:bg-[#284F39] text-white px-5 py-2 rounded-xl font-bold font-mono text-xs">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- Universal Ecosystem Navigator -->
+  <script src="ecosystem_bar.js"></script>
+</body>
+</html>
