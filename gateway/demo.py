@@ -1,39 +1,51 @@
-from fastapi import FastAPI, File, UploadFile, Query
-from fastapi.responses import HTMLResponse, JSONResponse
-import uvicorn
+"""Демонстрационная станция OCR: включается только env-флагом MP_DEV_UI=1.
+
+Пресеты берутся из test_data/ (реальные фото) и генератора mock_filler
+(синтетические бланки). Это стенд разработки, а не фронт платформы:
+никакой авторизации, никакой логики регистрации.
+"""
+
+from pathlib import Path
+
 import cv2
-import numpy as np
-import base64
-import os
-from ocr_system.pipeline import FormOCRPipeline
+
 from ocr_system.mock_filler import create_filled_sample
 
-app = FastAPI(title="Mayprogulka AI-OCR Station")
-pipeline = FormOCRPipeline()
-
-REAL_SAMPLE_PATH = r"C:/Users/yulia/.gemini/antigravity/brain/716b16ca-a259-447f-848c-30e9c20c576a/.user_uploaded/media_1795443673179_eacf35dd.jpg"
-FALLBACK_REAL_SAMPLE_PATH = "ocr_system/user_real_aligned.png"
-
-def _get_real_sample_path():
-    if os.path.exists(REAL_SAMPLE_PATH):
-        return REAL_SAMPLE_PATH
-    if os.path.exists(FALLBACK_REAL_SAMPLE_PATH):
-        return FALLBACK_REAL_SAMPLE_PATH
-    return None
+TEST_DATA = Path(__file__).resolve().parents[1] / 'test_data'
 
 MOCK_CASES = [
     ('ИВАНОВ', 'ИВАН', 'ИВАНОВИЧ', '21', '03', '1985', 'M', '9041234567', 'ЕКАТЕРИНБУРГ', '02', 0, '012345'),
-    ('СМИРНОВ', 'АЛЕКСАНДР', 'СЕРГЕЕВИЧ', '14', '06', '1992', 'M', '9126482190', 'ЕКАТЕРИНБУРГ', '04', 1, '042189')
+    ('СМИРНОВ', 'АЛЕКСАНДР', 'СЕРГЕЕВИЧ', '14', '06', '1992', 'M', '9126482190', 'ЕКАТЕРИНБУРГ', '04', 1, '042189'),
 ]
 
-@app.get("/", response_class=HTMLResponse)
-def index():
-    html_content = """<!DOCTYPE html>
+
+def real_sample_paths():
+    return sorted(TEST_DATA.glob('*.jpg'))
+
+
+def real_sample_path(n):
+    paths = real_sample_paths()
+    return paths[n % len(paths)] if paths else None
+
+
+def mock_image_bgr(case):
+    c = MOCK_CASES[case % len(MOCK_CASES)]
+    return create_filled_sample(*c)
+
+
+def mock_image_png(case):
+    ok, buffer = cv2.imencode('.png', mock_image_bgr(case))
+    if not ok:
+        raise ValueError('Не удалось закодировать образец.')
+    return buffer.tobytes()
+
+
+DEMO_HTML = """<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI-OCR Анкеты • Майская прогулка 2026</title>
+    <title>AI-OCR Анкеты • Майская прогулка 2026 (dev-стенд)</title>
     <style>
         :root {
             --bg-color: #090d16;
@@ -53,13 +65,13 @@ def index():
         .logo-title h1 { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
         .logo-title p { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
         .badge { background: rgba(34, 197, 94, 0.12); color: var(--accent-green); border: 1px solid rgba(34, 197, 94, 0.3); padding: 5px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-        
+
         .grid-container { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 24px; }
         @media (max-width: 960px) { .grid-container { grid-template-columns: 1fr; } }
-        
+
         .card { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; }
         .card-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
-        
+
         .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
         .btn { padding: 11px 16px; border-radius: 6px; border: none; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
         .btn-upload { background: #1e293b; border: 1px solid #3b82f6; color: #93c5fd; }
@@ -67,7 +79,7 @@ def index():
         .btn-recognize { background: #16a34a; color: #fff; font-size: 14px; }
         .btn-recognize:hover:not(:disabled) { background: #15803d; }
         .btn-recognize:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
-        
+
         .preview-box { width: 100%; height: 430px; background: #070b12; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px dashed var(--border-color); position: relative; }
         .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
         .preview-empty { text-align: center; color: var(--text-secondary); padding: 20px; }
@@ -107,10 +119,10 @@ def index():
 
     <div class="header">
         <div class="logo-title">
-            <h1>Майская прогулка 2026 • AI-OCR Станция регистрации</h1>
+            <h1>Майская прогулка 2026 • AI-OCR Станция регистрации (dev-стенд)</h1>
             <p>Нейросетевая модель PP-OCRv6 Medium Cyrillic • Выравнивание Homography 4-point • Морфологический разбор рукописных коробочек</p>
         </div>
-        <div class="badge">Model: PP-OCRv6 Medium ONNX</div>
+        <div class="badge">MP_DEV_UI=1</div>
     </div>
 
     <div class="grid-container">
@@ -131,7 +143,7 @@ def index():
                     ⚡ 2. Распознать анкету
                 </button>
             </div>
-            
+
             <div class="preview-box" id="preview-box">
                 <div class="preview-empty" id="empty-state">
                     <span>📄</span>
@@ -143,8 +155,11 @@ def index():
             <div class="presets-row">
                 <div class="presets-lbl">Или загрузить готовый тестовый образец в превью:</div>
                 <div class="preset-btns">
-                    <button class="btn-preset" id="btn-real" onclick="pickSample('real')">
-                        🔥 Реальное фото (Бурмалда 05 раз)
+                    <button class="btn-preset" id="btn-real0" onclick="pickSample('real0')">
+                        🔥 Реальное фото №1 (ArUco)
+                    </button>
+                    <button class="btn-preset" id="btn-real1" onclick="pickSample('real1')">
+                        🔥 Реальное фото №2 (квадраты)
                     </button>
                     <button class="btn-preset" id="btn-mock0" onclick="pickSample('mock0')">
                         Образец 1 (Иванов)
@@ -248,7 +263,7 @@ def index():
     </div>
 
     <script>
-        let currentMode = null; // 'file', 'real', 'mock0', 'mock1'
+        let currentMode = null; // 'file', 'real0', 'real1', 'mock0', 'mock1'
         let selectedFile = null;
 
         function clearForm() {
@@ -287,7 +302,7 @@ def index():
             if (!input.files || !input.files[0]) return;
             selectedFile = input.files[0];
             currentMode = 'file';
-            
+
             // Снимаем подсветку пресетов
             document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
 
@@ -301,23 +316,21 @@ def index():
         }
 
         function pickSample(type) {
+            const config = {
+                real0: { url: '/dev/real-image?n=0', label: 'Образец: Реальное фото №1 (ArUco)', btn: 'btn-real0' },
+                real1: { url: '/dev/real-image?n=1', label: 'Образец: Реальное фото №2 (квадраты)', btn: 'btn-real1' },
+                mock0: { url: '/dev/mock-image?case=0', label: 'Образец: Иванов', btn: 'btn-mock0' },
+                mock1: { url: '/dev/mock-image?case=1', label: 'Образец: Смирнов', btn: 'btn-mock1' },
+            };
+            const cfg = config[type];
+            if (!cfg) return;
             currentMode = type;
             selectedFile = null;
 
             document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
-            if (type === 'real') {
-                document.getElementById('btn-real').classList.add('active');
-                showPreview('/api/real-image?t=' + Date.now());
-                document.getElementById('align-state').innerText = 'Образец: Реальное фото';
-            } else if (type === 'mock0') {
-                document.getElementById('btn-mock0').classList.add('active');
-                showPreview('/api/mock-image?case=0&t=' + Date.now());
-                document.getElementById('align-state').innerText = 'Образец: Иванов';
-            } else if (type === 'mock1') {
-                document.getElementById('btn-mock1').classList.add('active');
-                showPreview('/api/mock-image?case=1&t=' + Date.now());
-                document.getElementById('align-state').innerText = 'Образец: Смирнов';
-            }
+            document.getElementById(cfg.btn).classList.add('active');
+            showPreview(cfg.url + '&t=' + Date.now());
+            document.getElementById('align-state').innerText = cfg.label;
             clearForm();
         }
 
@@ -339,10 +352,10 @@ def index():
                 if (currentMode === 'file' && selectedFile) {
                     const formData = new FormData();
                     formData.append('file', selectedFile);
-                    const r = await fetch('/api/recognize-upload', { method: 'POST', body: formData });
+                    const r = await fetch('/dev/recognize-upload', { method: 'POST', body: formData });
                     res = await r.json();
                 } else {
-                    const r = await fetch('/api/recognize-sample?type=' + currentMode);
+                    const r = await fetch('/dev/recognize-sample?type=' + currentMode);
                     res = await r.json();
                 }
                 updateForm(res);
@@ -388,7 +401,7 @@ def index():
             document.getElementById('inp-phone').value = d.phone || '';
             document.getElementById('inp-email').value = d.email || '';
             document.getElementById('inp-city').value = d.city || '';
-            
+
             // Вывод количества участий с сохранением двузначного формата
             const rawPrev = d.prev_participations; const prevNum = (rawPrev !== undefined && rawPrev !== null && String(rawPrev).trim() !== '') ? parseInt(String(rawPrev), 10) : NaN;
             document.getElementById('inp-prev').value = Number.isNaN(prevNum) ? '' : (prevNum + ' раз');
@@ -419,52 +432,8 @@ def index():
             alert('Карта № ' + num + ' успешно привязана к участнику: ' + sur + ' ' + nam);
         }
 
-        // По умолчанию загружаем реальный образец только в превью (без автораспознавания)
-        pickSample('real');
+        // По умолчанию загружаем первый реальный образец только в превью (без автораспознавания)
+        pickSample('real0');
     </script>
 </body>
 </html>"""
-    return HTMLResponse(content=html_content)
-
-@app.get("/api/real-image")
-def get_real_image():
-    if _get_real_sample_path():
-        img = cv2.imread(_get_real_sample_path())
-        _, buffer = cv2.imencode(".jpg", img)
-        return HTMLResponse(content=buffer.tobytes(), media_type="image/jpeg")
-    return HTMLResponse(content=b"", status_code=404)
-
-@app.get("/api/mock-image")
-def get_mock_image(case: int = 0):
-    c = MOCK_CASES[case % len(MOCK_CASES)]
-    img_bgr = create_filled_sample(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], add_noise=True)
-    _, buffer = cv2.imencode(".png", img_bgr)
-    return HTMLResponse(content=buffer.tobytes(), media_type="image/png")
-
-@app.get("/api/recognize-sample")
-def recognize_sample(type: str = Query("real")):
-    if type == "real":
-        if _get_real_sample_path():
-            img = cv2.imread(_get_real_sample_path())
-            return JSONResponse(content=pipeline.process_image(img))
-    elif type == "mock0":
-        c = MOCK_CASES[0]
-        img_bgr = create_filled_sample(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], add_noise=True)
-        return JSONResponse(content=pipeline.process_image(img_bgr))
-    elif type == "mock1":
-        c = MOCK_CASES[1]
-        img_bgr = create_filled_sample(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], add_noise=True)
-        return JSONResponse(content=pipeline.process_image(img_bgr))
-    return JSONResponse(content={"success": False, "error": f"Неизвестный тип: {type}"})
-
-@app.post("/api/recognize-upload")
-async def recognize_upload(file: UploadFile = File(...)):
-    contents = await file.read()
-    nparr = np.frombuffer(contents, np.uint8)
-    img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-    result = pipeline.process_image(img_bgr)
-    return JSONResponse(content=result)
-
-if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 8080))
-    uvicorn.run(app, host="127.0.0.1", port=port)

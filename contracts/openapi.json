@@ -1,0 +1,465 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FastAPI",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/ocr/recognize": {
+      "post": {
+        "summary": "Распознать фото бланка анкеты",
+        "description": "Принимает фото заполненного бланка и возвращает поля для сверки наборщиком.\n\nПорядок обработки: проверка роли через BACKEND_URL/api/v1/auth/me\n(fail-closed) → лимиты (10 МБ, JPEG/PNG, 24 Мп) → инференс движка\n(по одному фото одновременно) → адаптер контракта фронта.",
+        "operationId": "recognize_ocr_recognize_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecognizeOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный multipart-запрос (ожидается одно поле file)."
+          },
+          "401": {
+            "description": "Нет заголовка Authorization: Bearer или токен не в нужном формате."
+          },
+          "403": {
+            "description": "Роль не typist/admin или аккаунт неактивен (проверено через бэкенд)."
+          },
+          "413": {
+            "description": "Файл больше 10 МБ или разрешение больше 24 Мп."
+          },
+          "415": {
+            "description": "Не JPEG/PNG (в том числе файл с несколькими кадрами)."
+          },
+          "422": {
+            "description": "Изображение не является бланком анкеты или бланк пуст; detail — причина."
+          },
+          "429": {
+            "description": "Сервис уже распознаёт другое фото — инференс выполняется по одному за раз."
+          },
+          "503": {
+            "description": "Бэкенд недоступен для проверки доступа (fail-closed) или модель OCR не загружена."
+          },
+          "504": {
+            "description": "Бэкенд не ответил вовремя при проверке доступа."
+          }
+        }
+      }
+    },
+    "/ocr/health": {
+      "get": {
+        "summary": "Состояние сервиса",
+        "description": "Статус модели для reverse proxy и проверок живости. Авторизация не нужна.",
+        "operationId": "health_ocr_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dev": {
+      "get": {
+        "summary": "Dev Index",
+        "operationId": "dev_index_dev_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dev/real-image": {
+      "get": {
+        "summary": "Dev Real Image",
+        "operationId": "dev_real_image_dev_real_image_get",
+        "parameters": [
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dev/mock-image": {
+      "get": {
+        "summary": "Dev Mock Image",
+        "operationId": "dev_mock_image_dev_mock_image_get",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Case"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dev/recognize-sample": {
+      "get": {
+        "summary": "Dev Recognize Sample",
+        "description": "Демо-распознавание пресета без загрузки файла. Только под MP_DEV_UI=1, без авторизации.",
+        "operationId": "dev_recognize_sample_dev_recognize_sample_get",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "real",
+              "title": "Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dev/recognize-upload": {
+      "post": {
+        "summary": "Dev Recognize Upload",
+        "description": "Демо-загрузка файла без авторизации. Только под MP_DEV_UI=1, для стенда.",
+        "operationId": "dev_recognize_upload_dev_recognize_upload_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FieldOut": {
+        "properties": {
+          "raw": {
+            "type": "string",
+            "title": "Raw",
+            "description": "Распознанный текст как есть (после нормализации движка)."
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence",
+            "description": "Уверенность модели, 0..1. None у OMR-полей (gender, prev_participations, card_number, distance) — чекбоксы читаются без оценки."
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Готовое значение для подстановки в форму. None — поле заполняется вручную."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "Почему value не подставляется: низкая уверенность, не прошла валидацию, пустая запись. None — можно подставлять."
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw"
+        ],
+        "title": "FieldOut",
+        "description": "Одно поле анкеты.\n\nФронт подставляет value в форму только при пустом reason;\nиначе показывает raw рядом с фото и ждёт ручного ввода."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "Сервис отвечает."
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "loaded",
+              "not_loaded",
+              "failed"
+            ],
+            "title": "Model",
+            "description": "Состояние весов: loaded — готов к распознаванию; not_loaded — ещё грузится; failed — загрузить не удалось (распознавание вернёт 503)."
+          },
+          "dev_ui": {
+            "type": "boolean",
+            "title": "Dev Ui",
+            "description": "Включена ли станция разработчика (/dev)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "model",
+          "dev_ui"
+        ],
+        "title": "HealthOut",
+        "description": "Ответ GET /ocr/health."
+      },
+      "RecognizeFields": {
+        "properties": {
+          "surname": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Фамилия."
+          },
+          "name": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Имя."
+          },
+          "middle_name": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Отчество (движок: patronymic)."
+          },
+          "date_of_birth": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Дата рождения, ISO YYYY-MM-DD (движок: birth_date, DD.MM.YYYY)."
+          },
+          "phone_number": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Телефон +7XXXXXXXXXX (движок: phone)."
+          },
+          "email": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "E-mail; слабейшее поле движка — чаще всех требует ручной сверки."
+          },
+          "gender": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Пол из OMR чекбоксов; текущий фронт игнорирует."
+          },
+          "city": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Город (проверяется по словарю городов)."
+          },
+          "prev_participations": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Сколько раз уже участвовал (OMR); текущий фронт игнорирует."
+          },
+          "card_number": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Номер карточки (OMR, 6 цифр); текущий фронт игнорирует."
+          },
+          "distance": {
+            "$ref": "#/components/schemas/FieldOut",
+            "description": "Дистанция из OMR, например «50 км (Классика)»; текущий фронт игнорирует."
+          }
+        },
+        "type": "object",
+        "required": [
+          "surname",
+          "name",
+          "middle_name",
+          "date_of_birth",
+          "phone_number",
+          "email",
+          "gender",
+          "city",
+          "prev_participations",
+          "card_number",
+          "distance"
+        ],
+        "title": "RecognizeFields",
+        "description": "Поля анкеты с именами фронтовой формы. В скобках — исходные имена движка."
+      },
+      "RecognizeOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "review_required",
+            "title": "Status",
+            "description": "Всегда review_required: распознанное сверяется с фото человеком."
+          },
+          "form_status": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REQUIRES_REVIEW"
+            ],
+            "title": "Form Status",
+            "description": "Вердикт движка: APPROVED — средняя уверенность ≥ 0.70 и дата/телефон валидны."
+          },
+          "overall_confidence": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Overall Confidence",
+            "description": "Средняя уверенность по текстовым полям, 0..100."
+          },
+          "fields": {
+            "$ref": "#/components/schemas/RecognizeFields"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "form_status",
+          "overall_confidence",
+          "fields"
+        ],
+        "title": "RecognizeOut",
+        "description": "Успешный ответ: анкета распознана и ждёт сверки наборщиком."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

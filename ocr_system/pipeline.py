@@ -1,12 +1,18 @@
 import json
 import os
 import re
+from pathlib import Path
+
 import cv2
 import numpy as np
 
 from .aligner import DocumentAligner
 from .classifier import DeepLearningOCRClassifier, _LAT_TO_CYR
 from .validator import PostValidator
+
+# Пути к моделям и конфигу считаются от файла пакета, а не от текущего каталога:
+# сервис должен одинаково запускаться из любой рабочей директории.
+_PKG_ROOT = Path(__file__).resolve().parent
 
 _DEFAULT_DISTANCES = [
     "50 км (Классика)",
@@ -52,11 +58,17 @@ class FormOCRPipeline:
     5. Гибридное распознавание: дообученная HandwrittenBoxNet ONNX + PP-OCRv6 Medium + RapidOCR
     """
 
-    def __init__(self, config_path="ocr_system/event_config.json"):
+    def __init__(self, config_path=None):
         self.aligner = DocumentAligner()
-        self.classifier = DeepLearningOCRClassifier()
+        self.classifier = DeepLearningOCRClassifier(
+            model_path=str(_PKG_ROOT / "models" / "pp_v6_medium" / "inference.onnx"),
+            dict_path=str(_PKG_ROOT / "models" / "pp_v6_medium" / "dict.txt"),
+            hw_onnx_path=str(_PKG_ROOT / "models" / "handwritten_char.onnx"),
+            hw_dict_path=str(_PKG_ROOT / "models" / "handwritten_dict.txt"),
+        )
 
         self.config = {}
+        config_path = config_path or str(_PKG_ROOT / "event_config.json")
         if os.path.exists(config_path):
             with open(config_path, "r", encoding="utf-8") as f:
                 self.config = json.load(f)
@@ -963,5 +975,17 @@ class FormOCRPipeline:
                 "date_valid": date_valid,
                 "phone_valid": phone_valid,
                 "city_matched": city_formatted,
+            },
+            # Уверенности по каждому полю — их ожидает контракт сервиса
+            # (gateway/app.py) для пофилдовых value/reason. Аддитивное поле:
+            # существующие потребители (демо, бенчмарк) его не читают.
+            "field_details": {
+                "surname": {"raw": raw_surname, "value": surname, "confidence": s_conf},
+                "name": {"raw": raw_name, "value": name, "confidence": n_conf},
+                "patronymic": {"raw": raw_patronymic, "value": patronymic, "confidence": p_conf},
+                "birth_date": {"raw": raw_date, "value": birth_formatted, "confidence": d_conf},
+                "phone": {"raw": raw_phone, "value": phone_formatted, "confidence": ph_conf},
+                "email": {"raw": raw_email, "value": email_formatted, "confidence": em_conf},
+                "city": {"raw": raw_city, "value": city_formatted, "confidence": c_conf},
             },
         }
