@@ -23,7 +23,7 @@ uv run python -m gateway
 
 ### Контракт `POST /ocr/recognize`
 
-- Заголовок `Authorization: Bearer <token>`. Роль проверяется через `BACKEND_URL/api/v1/auth/me`, fail-closed: нет или битый токен → 401, роль не typist/admin или аккаунт неактивен → 403, бэкенд недоступен → 503.
+- Заголовок `Authorization: Bearer <token>`. Роль проверяется через `BACKEND_URL/api/v1/auth/me`, fail-closed: нет или битый токен → 401, роль не typist/admin → 403 (блокировка аккаунтов — забота бэкенда: неактивный получит 401 от `/auth/me`, сервис пробрасывает его), бэкенд недоступен → 503.
 - Multipart-поле `file`: JPEG/PNG до 10 МБ и 24 Мп, иначе 413/415.
 - Одновременно распознаётся одно фото; если сервис занят → 429.
 - Успех: `{"status": "review_required", "form_status": "APPROVED" | "REQUIRES_REVIEW", "overall_confidence": …, "fields": {...}}`. Каждый элемент `fields` — `{raw, confidence, value, reason}`: фронт подставляет `value` только при пустом `reason`. Основные поля: `surname`, `name`, `middle_name`, `date_of_birth` (ISO), `phone_number` (`+7XXXXXXXXXX`), `email`; порог уверенности поля — 0.70. Движок дополнительно отдаёт `gender`, `city`, `prev_participations`, `card_number`, `distance` — текущий фронт их игнорирует.

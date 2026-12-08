@@ -76,7 +76,13 @@ async def backend_request(request, method, path, **kwargs):
 
 
 async def require_typist(request):
-    """Fail-closed: распознавание только у активного наборщика или администратора."""
+    """Fail-closed: распознавание только у наборщика или администратора.
+
+    is_active отдельно не проверяем: бэкенд делает это в get_current_user на
+    каждом запросе (неактивный аккаунт получит 401 от /auth/me, который мы
+    пробрасываем как есть). Проверять поле, которого в ответе нет, — значит
+    отсекать всех валидных наборщиков.
+    """
     auth = request.headers.get('authorization', '')
     if not re.fullmatch(r'Bearer [A-Za-z0-9_.-]+', auth, re.IGNORECASE):
         raise HTTPException(401, 'Войдите как наборщик или администратор.')
@@ -89,8 +95,8 @@ async def require_typist(request):
         user = None
     if not isinstance(user, dict):
         raise HTTPException(503, 'Не удалось проверить доступ через бэкенд.')
-    if user.get('is_active') is not True or user.get('role') not in ('typist', 'admin'):
-        raise HTTPException(403, 'Распознавание доступно активному наборщику или администратору.')
+    if user.get('role') not in ('typist', 'admin'):
+        raise HTTPException(403, 'Распознавание доступно наборщику или администратору.')
     return user
 
 
@@ -276,7 +282,7 @@ def to_front_contract(result):
     responses={
         400: {'description': 'Некорректный multipart-запрос (ожидается одно поле file).'},
         401: {'description': 'Нет заголовка Authorization: Bearer или токен не в нужном формате.'},
-        403: {'description': 'Роль не typist/admin или аккаунт неактивен (проверено через бэкенд).'},
+        403: {'description': 'Роль не typist/admin (проверено через бэкенд); неактивный аккаунт отсекает сам бэкенд — придёт его 401.'},
         413: {'description': 'Файл больше 10 МБ или разрешение больше 24 Мп.'},
         415: {'description': 'Не JPEG/PNG (в том числе файл с несколькими кадрами).'},
         422: {'description': 'Изображение не является бланком анкеты или бланк пуст; detail — причина.'},
