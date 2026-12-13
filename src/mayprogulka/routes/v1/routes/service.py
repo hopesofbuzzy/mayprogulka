@@ -59,7 +59,9 @@ class RouteService:
         route = await RouteService.get_route_by_id(db, route_id)
         
         for field, value in update_data.items():
-            if value is not None:
+            # description и map_url можно явно очистить, передав null.
+            # Остальные поля не должны затираться значением None.
+            if field in {"description", "map_url"} or value is not None:
                 setattr(route, field, value)
         
         await db.commit()
@@ -68,7 +70,12 @@ class RouteService:
 
     @staticmethod
     async def delete_route(db: AsyncSession, route_id: int) -> None:
-        """Удалить или архивировать маршрут."""
+        """Удалить маршрут.
+
+        Если на маршруте уже есть участники, физическое удаление запрещено:
+        возвращаем 409, чтобы клиент не считал операцию успешной. Для таких
+        маршрутов остаётся архивация через PUT с ``is_active = false``.
+        """
         route = await RouteService.get_route_by_id(db, route_id)
         
         # Проверяем, есть ли участники на этом маршруте
@@ -78,16 +85,21 @@ class RouteService:
         result = await db.execute(
             select(func.count(Participant.id)).where(Participant.route_id == route_id)
         )
-        participants_count = result.scalar()
+        participants_count = result.scalar() or 0
         
-        if (type(participants_count) is int and participants_count > 0):
-            # Архивируем вместо удаления
-            route.is_active = False
-            await db.commit()
-        else:
-            # Удаляем, если нет участников
-            await db.delete(route)
-            await db.commit()
+        if participants_count > 0:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"Маршрут используется: на нём зарегистрировано участников — "
+                    f"{participants_count}. Удаление невозможно; переведите маршрут "
+                    f"в архив (is_active=false)."
+                ),
+            )
+
+        # Удаляем, если маршрут никем не используется.
+        await db.delete(route)
+        await db.commit()
 
     @staticmethod
     async def upload_map_file(

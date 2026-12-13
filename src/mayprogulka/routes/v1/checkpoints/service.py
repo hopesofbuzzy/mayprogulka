@@ -7,6 +7,7 @@ from mayprogulka.database.models import (
     CheckpointPass,
     CheckpointPositions,
     MarkerAssignment,
+    Route,
 )
 from mayprogulka.models.checkpoints import (
     CheckpointCreateRequest,
@@ -95,7 +96,13 @@ class CheckpointService:
         checkpoint_id: int,
         data: CheckpointUpdateRequest
     ) -> CheckpointResponse:
-        """Обновить данные контрольного пункта."""
+        """Обновить данные контрольного пункта.
+
+        Помимо текстовых полей можно изменить маршрут КП (``route_id``) и его
+        позицию на маршруте (``position``). При переносе на другой маршрут
+        старая связь ``CheckpointPositions`` удаляется, а КП получает новую
+        позицию (указанную явно или следующую свободную в конце маршрута).
+        """
         result = await db.execute(
             select(Checkpoint).where(Checkpoint.id == checkpoint_id)
         )
@@ -104,39 +111,95 @@ class CheckpointService:
         if not checkpoint:
             raise HTTPException(status_code=404, detail="КП не найден")
         
-        # Обновляем только переданные поля
         update_data = data.model_dump(exclude_unset=True)
-        position = update_data.pop("position", None)
-        for field, value in update_data.items():
-            setattr(checkpoint, field, value)
+        requested_route_id = update_data.pop("route_id", None)
+        requested_position = update_data.pop("position", None)
+        old_route_id = checkpoint.route_id
 
-        # Позиция КП хранится в связке с маршрутом.
-        pos_result = await db.execute(
+        target_route_id = old_route_id
+        if requested_route_id is not None and requested_route_id != old_route_id:
+            route_exists = await db.execute(
+                select(Route.id).where(Route.id == requested_route_id)
+            )
+            if route_exists.scalar_one_or_none() is None:
+                raise HTTPException(status_code=404, detail="Маршрут не найден")
+            target_route_id = requested_route_id
+
+        # Обновляем только переданные текстовые поля.
+        for field, value in update_data.items():
+            if value is not None:
+                setattr(checkpoint, field, value)
+
+        # Все связи КП с маршрутами. В норме одна, но старые данные могли
+        # оставить лишние строки после прежних переносов.
+        links_result = await db.execute(
             select(CheckpointPositions).where(
-                and_(
-                    CheckpointPositions.checkpoint_id == checkpoint.id,
-                    CheckpointPositions.route_id == checkpoint.route_id,
-                )
+                CheckpointPositions.checkpoint_id == checkpoint.id
             )
         )
-        checkpoint_position = pos_result.scalar_one_or_none()
-        if position is not None:
-            if checkpoint_position is None:
-                checkpoint_position = CheckpointPositions(
-                    checkpoint_id=checkpoint.id,
-                    route_id=checkpoint.route_id,
-                    position=position,
-                )
-                db.add(checkpoint_position)
-            else:
-                checkpoint_position.position = position
+        links = list(links_result.scalars().all())
+        current_link = next(
+            (link for link in links if link.route_id == old_route_id),
+            None,
+        )
+
+        if (
+            requested_position is None
+            and current_link is not None
+            and target_route_id == old_route_id
+        ):
+            # Маршрут не меняется и позиция не передана — сохраняем текущую.
+            position = current_link.position
         else:
-            position = -1
-        
+            if requested_position is None:
+                # Перенос без явной позиции: в конец выбранного маршрута.
+                max_result = await db.execute(
+                    select(func.max(CheckpointPositions.position)).where(
+                        CheckpointPositions.route_id == target_route_id,
+                        CheckpointPositions.checkpoint_id != checkpoint.id,
+                    )
+                )
+                max_position = max_result.scalar_one_or_none() or 0
+                position = max_position + 1
+            else:
+                position = requested_position
+
+            conflict_result = await db.execute(
+                select(CheckpointPositions.id).where(
+                    CheckpointPositions.route_id == target_route_id,
+                    CheckpointPositions.position == position,
+                    CheckpointPositions.checkpoint_id != checkpoint.id,
+                )
+            )
+            if conflict_result.scalar_one_or_none() is not None:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"Позиция {position} уже занята на выбранном маршруте"
+                    ),
+                )
+
+        # Убираем устаревшие связи, оставляя одну актуальную.
+        for link in links:
+            if link is not current_link:
+                await db.delete(link)
+
+        if current_link is None:
+            current_link = CheckpointPositions(
+                checkpoint_id=checkpoint.id,
+                route_id=target_route_id,
+                position=position,
+            )
+            db.add(current_link)
+        else:
+            current_link.route_id = target_route_id
+            current_link.position = position
+
+        checkpoint.route_id = target_route_id
+
         await db.commit()
         await db.refresh(checkpoint)
-        if checkpoint_position is not None:
-            await db.refresh(checkpoint_position)
+        await db.refresh(current_link)
         return CheckpointResponse(
             id=checkpoint.id,
             barcode=checkpoint.barcode,
@@ -144,7 +207,7 @@ class CheckpointService:
             name=checkpoint.name,
             address=checkpoint.address,
             coordinates=checkpoint.coordinates,
-            position=position,
+            position=current_link.position,
         )
     
     @staticmethod

@@ -11,6 +11,7 @@ class CheckpointCreateRequest(BaseModel):
 
 
 class CheckpointUpdateRequest(BaseModel):
+    route_id: Optional[int] = None
     name: Optional[str] = None
     address: Optional[str] = None
     coordinates: Optional[str] = None

@@ -1071,7 +1071,7 @@
           "admin"
         ],
         "summary": "Delete Route",
-        "description": "Удалить или архивировать маршрут (только для админов).",
+        "description": "Удалить маршрут (только для админов).\n\nЕсли на маршруте есть участники, возвращается 409: такие маршруты\nархивируются через PUT (``is_active = false``), а не удаляются.",
         "operationId": "delete_route_api_v1_admin_routes__route_id__delete",
         "security": [
           {
@@ -4724,6 +4724,17 @@
       },
       "CheckpointUpdateRequest": {
         "properties": {
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
           "name": {
             "anyOf": [
               {
@@ -6503,6 +6514,17 @@
       },
       "RouteUpdateRequest": {
         "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
           "name": {
             "anyOf": [
               {

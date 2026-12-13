@@ -12,6 +12,7 @@ class RouteCreateRequest(BaseModel):
 
 
 class RouteUpdateRequest(BaseModel):
+    year: Optional[int] = None
     name: Optional[str] = None
     distance: Optional[float] = None
     description: Optional[str] = None
