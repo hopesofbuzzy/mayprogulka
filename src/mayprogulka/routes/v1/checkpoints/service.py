@@ -32,18 +32,18 @@ class CheckpointService:
                     CheckpointPositions.route_id == route_id,
                 ),
             )
-            .where(Checkpoint.route_id == route_id)
             .order_by(CheckpointPositions.position)
         )
         return [
             CheckpointResponse(
                 id=cp.id,
                 barcode=cp.barcode,
-                route_id=cp.route_id,
+                route_id=route_id,
                 name=cp.name,
                 address=cp.address,
                 coordinates=cp.coordinates,
                 position=position,
+                code=cp.code,
             )
             for cp, position in result.all()
         ]
@@ -88,6 +88,7 @@ class CheckpointService:
             address=checkpoint.address,
             coordinates=checkpoint.coordinates,
             position=position,
+            code=checkpoint.code,
         )
     
     @staticmethod
@@ -208,6 +209,7 @@ class CheckpointService:
             address=checkpoint.address,
             coordinates=checkpoint.coordinates,
             position=current_link.position,
+            code=checkpoint.code,
         )
     
     @staticmethod

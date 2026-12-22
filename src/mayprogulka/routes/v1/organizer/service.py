@@ -170,24 +170,21 @@ class OrganizerService:
         checkpoints_query = (
             select(
                 Checkpoint.id,
-                Checkpoint.route_id,
+                Route.id,
                 Route.name,
                 Checkpoint.name,
                 CheckpointPositions.position,
                 func.count(distinct(CheckpointPass.participant_id)),
             )
-            .join(Route, Checkpoint.route_id == Route.id)
             .join(
                 CheckpointPositions,
-                and_(
-                    CheckpointPositions.checkpoint_id == Checkpoint.id,
-                    CheckpointPositions.route_id == Checkpoint.route_id,
-                ),
+                CheckpointPositions.checkpoint_id == Checkpoint.id,
             )
+            .join(Route, CheckpointPositions.route_id == Route.id)
             .outerjoin(CheckpointPass, CheckpointPass.checkpoint_id == Checkpoint.id)
             .group_by(
                 Checkpoint.id,
-                Checkpoint.route_id,
+                Route.id,
                 Route.name,
                 Checkpoint.name,
                 CheckpointPositions.position,
@@ -195,7 +192,9 @@ class OrganizerService:
             .order_by(Route.name, CheckpointPositions.position)
         )
         if route_id is not None:
-            checkpoints_query = checkpoints_query.where(Checkpoint.route_id == route_id)
+            checkpoints_query = checkpoints_query.where(
+                CheckpointPositions.route_id == route_id
+            )
         if year is not None:
             checkpoints_query = checkpoints_query.where(Route.year == year)
 

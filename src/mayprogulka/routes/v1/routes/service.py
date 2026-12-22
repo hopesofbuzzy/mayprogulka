@@ -6,7 +6,8 @@ import uuid
 from datetime import datetime
 from typing import Optional
 
-from mayprogulka.database.models import Route
+from mayprogulka.database.models import Checkpoint, CheckpointPositions, Route
+from mayprogulka.models.routes import RouteMediaResponse
 
 
 class RouteService:
@@ -35,6 +36,7 @@ class RouteService:
         distance: float,
         description: Optional[str] = None,
         is_active: bool = True,
+        code: Optional[str] = None,
     ) -> Route:
         """Создать новый маршрут."""
         route = Route(
@@ -43,6 +45,7 @@ class RouteService:
             distance=distance,
             description=description,
             is_active=is_active,
+            code=code,
         )
         db.add(route)
         await db.commit()
@@ -59,9 +62,14 @@ class RouteService:
         route = await RouteService.get_route_by_id(db, route_id)
         
         for field, value in update_data.items():
-            # description и map_url можно явно очистить, передав null.
+            # description и URL-поля можно явно очистить, передав null.
             # Остальные поля не должны затираться значением None.
-            if field in {"description", "map_url"} or value is not None:
+            if field in {
+                "description",
+                "map_url",
+                "photo_url",
+                "route_file_url",
+            } or value is not None:
                 setattr(route, field, value)
         
         await db.commit()
@@ -146,3 +154,153 @@ class RouteService:
         await db.commit()
         
         return map_url
+
+    @staticmethod
+    async def upload_media(
+        db: AsyncSession,
+        route_id: int,
+        photo: UploadFile | None = None,
+        route_file: UploadFile | None = None,
+    ) -> RouteMediaResponse:
+        """Сохранить фотографию маршрута и исходный файл маршрута."""
+        route = await RouteService.get_route_by_id(db, route_id)
+        if photo is None and route_file is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Нужно прикрепить фото маршрута или исходный файл маршрута",
+            )
+
+        upload_dir = os.path.join("static", "routes", str(route_id))
+        os.makedirs(upload_dir, exist_ok=True)
+
+        photo_types = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "image/gif": ".gif",
+        }
+        file_extensions = {
+            ".gpx",
+            ".kml",
+            ".geojson",
+            ".json",
+            ".csv",
+            ".txt",
+        }
+
+        if photo is not None:
+            if photo.content_type not in photo_types:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Фото маршрута должно быть JPG, PNG, WEBP или GIF",
+                )
+            photo_ext = photo_types[photo.content_type]
+            photo_name = f"photo_{uuid.uuid4().hex[:8]}{photo_ext}"
+            photo_path = os.path.join(upload_dir, photo_name)
+            with open(photo_path, "wb") as buffer:
+                buffer.write(await photo.read())
+            route.photo_url = f"/static/routes/{route_id}/{photo_name}"
+            # Совместимость с существующим полем карты маршрута.
+            route.map_url = route.photo_url
+
+        if route_file is not None:
+            if not route_file.filename:
+                raise HTTPException(status_code=400, detail="Отсутствует имя файла")
+            file_ext = os.path.splitext(route_file.filename)[1].lower()
+            if file_ext not in file_extensions:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "Исходный файл маршрута должен быть одним из форматов: "
+                        "GPX, KML, GeoJSON, JSON, CSV, TXT"
+                    ),
+                )
+            file_name = f"route_{uuid.uuid4().hex[:8]}{file_ext}"
+            file_path = os.path.join(upload_dir, file_name)
+            with open(file_path, "wb") as buffer:
+                buffer.write(await route_file.read())
+            route.route_file_url = f"/static/routes/{route_id}/{file_name}"
+
+        await db.commit()
+        await db.refresh(route)
+        return RouteMediaResponse(
+            route_id=route.id,
+            photo_url=route.photo_url,
+            route_file_url=route.route_file_url,
+            map_url=route.map_url,
+        )
+
+    @staticmethod
+    async def build_geojson(db: AsyncSession, route_id: int) -> dict:
+        """Экспорт маршрута и его КП в стандартный GeoJSON (RFC 7946)."""
+
+        route = await RouteService.get_route_by_id(db, route_id)
+        result = await db.execute(
+            select(Checkpoint, CheckpointPositions.position)
+            .join(
+                CheckpointPositions,
+                CheckpointPositions.checkpoint_id == Checkpoint.id,
+            )
+            .where(CheckpointPositions.route_id == route.id)
+            .order_by(CheckpointPositions.position)
+        )
+        features: list[dict] = []
+        line_coordinates: list[list[float]] = []
+        for checkpoint, position in result.all():
+            try:
+                lat_raw, lon_raw = checkpoint.coordinates.split(",", 1)
+                lat = float(lat_raw.strip())
+                lon = float(lon_raw.strip())
+            except (ValueError, AttributeError):
+                continue
+            coordinates = [lon, lat]
+            line_coordinates.append(coordinates)
+            features.append(
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": coordinates,
+                    },
+                    "properties": {
+                        "id": checkpoint.id,
+                        "code": checkpoint.code,
+                        "barcode": checkpoint.barcode,
+                        "name": checkpoint.name,
+                        "address": checkpoint.address,
+                        "position": position,
+                    },
+                }
+            )
+        if len(line_coordinates) >= 2:
+            features.insert(
+                0,
+                {
+                    "type": "Feature",
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": line_coordinates,
+                    },
+                    "properties": {
+                        "route_id": route.id,
+                        "code": route.code,
+                        "name": route.name,
+                        "year": route.year,
+                        "distance": route.distance,
+                    },
+                },
+            )
+        return {
+            "type": "FeatureCollection",
+            "properties": {
+                "route_id": route.id,
+                "code": route.code,
+                "name": route.name,
+                "year": route.year,
+                "distance": route.distance,
+                "description": route.description,
+                "photo_url": route.photo_url or route.map_url,
+                "route_file_url": route.route_file_url,
+            },
+            "features": features,
+        }

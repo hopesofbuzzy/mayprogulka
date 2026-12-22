@@ -57,6 +57,7 @@ async def create_route(
         distance=data.distance,
         description=data.description,
         is_active=data.is_active,
+        code=data.code,
     )
     return route
 
@@ -97,6 +98,18 @@ async def delete_route(
     """
     await RouteService.delete_route(db, route_id)
     return None
+
+
+@router.get(
+    "/routes/{route_id}/geojson",
+    openapi_extra={"x-roles": ["public"]},
+)
+async def get_route_geojson(
+    route_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    """Маршрут и его контрольные пункты в стандартном формате GeoJSON."""
+    return await RouteService.build_geojson(db, route_id)
 
 
 @router.post(

@@ -50,7 +50,8 @@
 | POST | `/auth/register` | публично | Создаёт аккаунт с ролью `user` |
 | POST | `/auth/login` | публично | Выдаёт JWT и текущую роль |
 | GET | `/auth/me` | любой авторизованный | Свой профиль и роль |
-| GET | `/routes` | публично | Каталог маршрутов |
+| GET | `/routes` | публично | Каталог маршрутов (включая фото и исходный файл) |
+| GET | `/routes/{route_id}/geojson` | публично | Маршрут и КП в стандартном GeoJSON |
 | GET | `/checkpoints?route_id=` | публично | КП маршрута |
 
 ### Пользователь (`user`, а также любой сотрудник как владелец данных)
@@ -59,6 +60,7 @@
 | --- | --- | --- | --- |
 | POST | `/participants/register` | любой авторизованный | Регистрирует себя и близких |
 | GET | `/participants/my` | любой авторизованный | Только свои записи участников |
+| GET | `/participants/history` | любой авторизованный | История участия: прошлые годы (в т.ч. импорт до 2026) и завершённые участия текущего года |
 | POST | `/participants/{id}/pay` | owner | Оплата своей записи |
 | GET | `/participants/{id}/passes` | owner, admin | Свои отметки прохождения КП |
 | POST | `/scans/self` | любой авторизованный, owner | Отметка на КП по общему QR; только своя запись |
@@ -111,6 +113,20 @@
 | GET | `/organizer/markers` | organizer, admin | Маркеры и число назначенных КП |
 | GET | `/organizer/markers/{id}/assignments` | organizer, admin | Назначения маркера |
 | PUT | `/organizer/markers/{id}/assignments` | organizer, admin | Полная замена набора КП маркера |
+| GET | `/organizer/routes/csv-template` | organizer, admin | Скачать CSV-шаблон маршрутов |
+| POST | `/organizer/routes/import-csv` | organizer, admin | Загрузить маршруты из CSV |
+| GET | `/organizer/checkpoints/csv-template` | organizer, admin | Скачать CSV-шаблон контрольных пунктов |
+| POST | `/organizer/checkpoints/import-csv` | organizer, admin | Загрузить КП и привязки к маршрутам из CSV |
+| POST | `/organizer/routes/{route_id}/media` | organizer, admin | Загрузить фото и/или исходный файл маршрута |
+
+Загрузка маршрутов и контрольных пунктов разделена на два независимых CSV:
+сначала маршруты, затем КП. Шаблон маршрутов: `code, year, name, distance,
+description, is_active`. Шаблон КП: `route_code, route_year, route_name,
+position, checkpoint_code, name, address, coordinates`. Маршрут ищется по
+`route_code` (или однозначной паре `route_year + route_name`), КП — по
+`checkpoint_code`. Один и тот же `checkpoint_code` может встречаться в строках
+разных маршрутов: создаётся один КП и несколько связей в `checkpoint_positions`
+(многие-ко-многим). Повторная загрузка идемпотентна.
 
 Тело `PUT /organizer/markers/{id}/assignments`:
 
@@ -142,6 +158,8 @@
 | POST | `/admin/maps` | admin | Создать карту |
 | POST | `/admin/maps/batch` | admin | Массово создать карты (количество) |
 | GET | `/admin/maps/{barcode}` | admin | Информация о карте |
+| POST | `/admin/participation-history/import` | admin | Импорт истории участия прошлых лет (до 2026 года) из старого сервиса |
+| POST | `/admin/participation-history/import-file` | admin | Импорт истории из JSON/CSV-файла старого сервиса |
 | PATCH | `/users/{id}/status` | admin | Блокировка/разблокировка аккаунта |
 | PATCH | `/users/{id}/role` | admin | Любая роль, включая admin |
 
@@ -215,6 +233,24 @@
    * `UNIQUE (user_id, checkpoint_id)`.
 4. Мягкая миграция при старте: `role NOT IN (...)` и `role IS NULL`
    переводятся в `user`. Отдельных Alembic-ревизий в проекте пока нет.
+5. Новая таблица `participation_history`:
+   * `id` — PK;
+   * `user_id` — FK на `users.id` (NULL для ещё не сопоставленных импортированных записей), индекс;
+   * `participant_id` — FK на `participants.id`, уникальный (одна запись истории на участие текущего года);
+   * `year`, `route_id`, `route_name`, `distance`, `source` (`current`/`import`),
+     `external_id`, `email`, `phone_number`, `finished_at`, `created_at`;
+   * индекс `(user_id, year)`.
+   Запись создаётся при финишировании участника (достижение последнего КП
+   маршрута) в `ScanService`; импорт прошлых лет выполняется через
+   админский эндпоинт или `scripts/import_participation_history.py`.
+6. Маршруты и контрольные пункты:
+   * `routes.code` — уникальный код маршрута для CSV-импорта;
+   * `routes.photo_url`, `routes.route_file_url` — фото и исходный файл маршрута;
+   * `checkpoints.code` — уникальный код КП для CSV-импорта;
+   * связь маршрутов и КП многие-ко-многим хранится в `checkpoint_positions`
+     (`route_id`, `checkpoint_id`, `position`), `checkpoints.route_id` остаётся
+     основным маршрутом для обратной совместимости;
+   * мягкая миграция добавляет новые колонки и уникальные индексы при старте.
 
 ## 6. Что осталось за рамками
 

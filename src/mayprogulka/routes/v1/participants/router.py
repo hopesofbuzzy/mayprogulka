@@ -7,6 +7,7 @@ import uuid
 from mayprogulka.database.database import get_db
 from mayprogulka.database.models import User, Participant, Route, Checkpoint, CheckpointPass, CheckpointPositions
 from mayprogulka.database.enums import Role, role_value
+from mayprogulka.models.history import ParticipationHistoryResponse
 from mayprogulka.models.participants import (
     ParticipantDetail,
     ParticipantRegisterRequest,
@@ -21,6 +22,7 @@ from mayprogulka.models.participants import (
     PaymentResponse,
 )
 from mayprogulka.routes.v1.auth.service import require_role, require_user
+from mayprogulka.routes.v1.history.service import ParticipationHistoryService
 from mayprogulka.utils.form_id import generate_form_id
 
 router = APIRouter(prefix="/participants", tags=["participants"])
@@ -166,6 +168,38 @@ async def get_my_participants(
     return ParticipantListResponse(
         participants=participants,
         total=total,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/history",
+    response_model=ParticipationHistoryResponse,
+    openapi_extra={"x-roles": ["user", "admin"]},
+)
+@router.get(
+    "/my/history",
+    response_model=ParticipationHistoryResponse,
+    include_in_schema=False,
+    openapi_extra={"x-roles": ["user", "admin"]},
+)
+async def get_my_participation_history(
+    year: int | None = None,
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    current_user: User = Depends(require_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """История участия пользователя в Майской прогулке.
+
+    Включает участия прошлых лет (в том числе импортированные из старого
+    сервиса до 2026 года) и завершённые участия текущего года.
+    """
+    return await ParticipationHistoryService.get_history(
+        db,
+        current_user,
+        year=year,
         limit=limit,
         offset=offset,
     )
@@ -345,7 +379,7 @@ async def get_my_participant_passes(
                 checkpoint_id=checkpoint.id,
                 checkpoint_name=checkpoint.name,
                 position=position,
-                route_id=checkpoint.route_id,
+                route_id=participant.route_id,
                 address=checkpoint.address,
                 passed_at=checkpoint_pass.passed_at,
             )

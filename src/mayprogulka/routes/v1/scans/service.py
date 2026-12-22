@@ -21,6 +21,7 @@ from mayprogulka.models.scans import (
     SelfScanResponse,
 )
 from mayprogulka.routes.v1.marker.service import MarkerService
+from mayprogulka.routes.v1.history.service import ParticipationHistoryService
 
 
 class ScanService:
@@ -122,6 +123,10 @@ class ScanService:
         if position == finish_position and not participant.has_finished:
             participant.has_finished = True
             participant.finished_at = now
+            # Финиширование — это запись об участии в истории.
+            await ParticipationHistoryService.record_finish(
+                db, participant, now
+            )
     
     @staticmethod
     async def scan_single(

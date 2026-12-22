@@ -49,6 +49,40 @@ async def create_db():
 
     async with engine.begin() as connection:
         await connection.run_sync(Base.metadata.create_all)
+        # Мягкая миграция новых колонок для уже существующих SQLite-баз.
+        soft_columns = {
+            "routes": {
+                "code": "TEXT",
+                "photo_url": "TEXT",
+                "route_file_url": "TEXT",
+            },
+            "checkpoints": {
+                "code": "TEXT",
+            },
+        }
+        for table, columns in soft_columns.items():
+            info = await connection.execute(text(f"PRAGMA table_info({table})"))
+            existing = {row[1] for row in info.fetchall()}
+            for column, definition in columns.items():
+                if column not in existing:
+                    await connection.execute(
+                        text(
+                            f"ALTER TABLE {table} ADD COLUMN "
+                            f"{column} {definition}"
+                        )
+                    )
+        await connection.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_routes_code "
+                "ON routes(code) WHERE code IS NOT NULL"
+            )
+        )
+        await connection.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_checkpoints_code "
+                "ON checkpoints(code) WHERE code IS NOT NULL"
+            )
+        )
         # Мягкая миграция: раньше новым пользователям выдавалась роль
         # "participant". Теперь participant — это запись в таблице
         # participants, а базовая роль аккаунта называется "user".

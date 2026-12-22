@@ -56,6 +56,14 @@ class Route(Base):
     """Маршрут соревнования или мероприятия."""
 
     __tablename__ = "routes"
+    __table_args__ = (
+        Index(
+            "uq_routes_code",
+            "code",
+            unique=True,
+            sqlite_where=text("code IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -111,11 +119,26 @@ class Route(Base):
         nullable=True,
     )
 
+    # Стабильный код маршрута для однозначного сопоставления в CSV-импорте.
+    code: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Фотография маршрута и исходный файл маршрута для просмотра участниками.
+    photo_url: Mapped[str | None] = mapped_column(String, nullable=True)
+    route_file_url: Mapped[str | None] = mapped_column(String, nullable=True)
+
 
 class Checkpoint(Base):
     """Контрольный пункт, принадлежащий маршруту."""
 
     __tablename__ = "checkpoints"
+    __table_args__ = (
+        Index(
+            "uq_checkpoints_code",
+            "code",
+            unique=True,
+            sqlite_where=text("code IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -123,11 +146,16 @@ class Checkpoint(Base):
         autoincrement=True,
     )
 
-    # Внешний ключ на маршрут.
+    # Внешний ключ на маршрут (основной маршрут КП).
+    # Связь многие-ко-многим хранится в checkpoint_positions.
     route_id: Mapped[int] = mapped_column(
         ForeignKey("routes.id"),
         nullable=False,
     )
+
+    # Стабильный код КП для однозначного сопоставления в CSV-импорте.
+    # Один и тот же КП может быть привязан к нескольким маршрутам.
+    code: Mapped[str | None] = mapped_column(String, nullable=True)
 
     barcode: Mapped[str] = mapped_column(
         String,
@@ -295,6 +323,83 @@ class Participant(Base):
         nullable=False,
         default="unpaid"
     )
+
+
+class ParticipationHistory(Base):
+    """История участия пользователя в Майской прогулке.
+
+    Запись создаётся при финишировании участника текущего года, а также
+    импортируется из старого сервиса для прогулок до 2026 года.
+    """
+
+    __tablename__ = "participation_history"
+    __table_args__ = (
+        Index("ix_participation_history_user_year", "user_id", "year"),
+        Index(
+            "uq_participation_history_participant_id",
+            "participant_id",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        Integer,
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    # Владелец истории. NULL допустим для импортированных записей, которые
+    # ещё не удалось сопоставить с зарегистрированным пользователем.
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id"),
+        nullable=True,
+        index=True,
+    )
+
+    # Участие текущего сервиса, по которому была создана запись.
+    participant_id: Mapped[int | None] = mapped_column(
+        ForeignKey("participants.id"),
+        nullable=True,
+    )
+
+    year: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+
+    route_id: Mapped[int | None] = mapped_column(
+        ForeignKey("routes.id"),
+        nullable=True,
+    )
+
+    route_name: Mapped[str] = mapped_column(String, nullable=False)
+
+    distance: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    # "current" — финиш в текущем сервисе, "import" — старый сервис.
+    source: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        default="current",
+        server_default="current",
+    )
+
+    # Идентификатор записи в старом сервисе (для идемпотентного импорта).
+    external_id: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    # Контакты из старого сервиса: позволяют показать историю, даже если
+    # аккаунт пользователя появился уже после импорта.
+    email: Mapped[str | None] = mapped_column(String, nullable=True)
+    phone_number: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        nullable=False,
+        default=datetime.utcnow,
+    )
+
+    user: Mapped["User | None"] = relationship()
+    participant: Mapped["Participant | None"] = relationship()
+    route: Mapped["Route | None"] = relationship()
 
 
 class CheckpointPass(Base):
