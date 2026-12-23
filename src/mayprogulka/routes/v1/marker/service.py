@@ -27,15 +27,17 @@ class MarkerService:
     ) -> MarkerAssignmentsResponse:
         """Вернуть назначенные маркеру КП вместе с данными маршрута."""
         result = await db.execute(
-            select(Checkpoint, Route.name, CheckpointPositions.position)
-            .join(Route, Checkpoint.route_id == Route.id)
+            select(
+                Checkpoint,
+                Route.id,
+                Route.name,
+                CheckpointPositions.position,
+            )
             .join(
                 CheckpointPositions,
-                and_(
-                    CheckpointPositions.checkpoint_id == Checkpoint.id,
-                    CheckpointPositions.route_id == Checkpoint.route_id,
-                ),
+                CheckpointPositions.checkpoint_id == Checkpoint.id,
             )
+            .join(Route, CheckpointPositions.route_id == Route.id)
             .join(MarkerAssignment, MarkerAssignment.checkpoint_id == Checkpoint.id)
             .where(MarkerAssignment.user_id == marker_id)
             .order_by(Route.name, CheckpointPositions.position)
@@ -46,14 +48,14 @@ class MarkerService:
             checkpoints=[
                 MarkerCheckpointItem(
                     checkpoint_id=checkpoint.id,
-                    route_id=checkpoint.route_id,
+                    route_id=route_id,
                     route_name=route_name,
                     name=checkpoint.name,
                     address=checkpoint.address,
                     coordinates=checkpoint.coordinates,
                     position=position,
                 )
-                for checkpoint, route_name, position in result.all()
+                for checkpoint, route_id, route_name, position in result.all()
             ],
         )
 
@@ -69,15 +71,17 @@ class MarkerService:
         администратор видят все КП (с необязательным фильтром route_id).
         """
         query = (
-            select(Checkpoint, Route.name, CheckpointPositions.position)
-            .join(Route, Checkpoint.route_id == Route.id)
+            select(
+                Checkpoint,
+                Route.id,
+                Route.name,
+                CheckpointPositions.position,
+            )
             .join(
                 CheckpointPositions,
-                and_(
-                    CheckpointPositions.checkpoint_id == Checkpoint.id,
-                    CheckpointPositions.route_id == Checkpoint.route_id,
-                ),
+                CheckpointPositions.checkpoint_id == Checkpoint.id,
             )
+            .join(Route, CheckpointPositions.route_id == Route.id)
         )
 
         if role_value(actor.role) == Role.MARKER.value:
@@ -87,7 +91,7 @@ class MarkerService:
             ).where(MarkerAssignment.user_id == actor.id)
 
         if route_id is not None:
-            query = query.where(Checkpoint.route_id == route_id)
+            query = query.where(CheckpointPositions.route_id == route_id)
 
         result = await db.execute(
             query.order_by(Route.name, CheckpointPositions.position)
@@ -98,14 +102,14 @@ class MarkerService:
             checkpoints=[
                 MarkerCheckpointItem(
                     checkpoint_id=checkpoint.id,
-                    route_id=checkpoint.route_id,
+                    route_id=current_route_id,
                     route_name=route_name,
                     name=checkpoint.name,
                     address=checkpoint.address,
                     coordinates=checkpoint.coordinates,
                     position=position,
                 )
-                for checkpoint, route_name, position in result.all()
+                for checkpoint, current_route_id, route_name, position in result.all()
             ],
         )
 

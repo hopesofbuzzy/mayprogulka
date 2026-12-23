@@ -55,7 +55,15 @@ async def login(data: LoginRequest, db: AsyncSession = Depends(get_db)):
     # 2. Проверяем пароль
     if not user or not verify_password(data.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Неверный логин или пароль")
-        
+
+    # 2.1. Заблокированный аккаунт не получает свежий токен, даже
+    #      с верным паролем.
+    if not user.is_active:
+        raise HTTPException(
+            status_code=401,
+            detail="Учетная запись заблокирована",
+        )
+
     # 3. Выдаем токен
     token = create_access_token({"user_id": user.id})
     return TokenResponse(access_token=token, user_id=user.id, role=user.role)

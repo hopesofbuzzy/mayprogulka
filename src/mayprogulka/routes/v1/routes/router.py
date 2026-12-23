@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mayprogulka.database.database import get_db
@@ -23,8 +23,12 @@ router = APIRouter(tags=["routes"])
     response_model=RouteListResponse,
     openapi_extra={"x-roles": ["public"]},
 )
-async def get_routes(db: AsyncSession = Depends(get_db)):
+async def get_routes(response: Response, db: AsyncSession = Depends(get_db)):
     """Получить список всех доступных маршрутов."""
+    # Каталог используется для селектов на вкладках «Статистика» и
+    # «Участники»: после изменения маршрутов клиент должен получать свежие
+    # данные, а не ответ из кэша браузера.
+    response.headers["Cache-Control"] = "no-store"
     routes = await RouteService.get_all_routes(db)
     return RouteListResponse(routes=[
             RouteResponse.model_validate(route, from_attributes=True)
@@ -53,6 +57,7 @@ async def create_route(
         distance=data.distance,
         description=data.description,
         is_active=data.is_active,
+        code=data.code,
     )
     return route
 
@@ -86,9 +91,25 @@ async def delete_route(
     current_user: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    """Удалить или архивировать маршрут (только для админов)."""
+    """Удалить маршрут (только для админов).
+
+    Если на маршруте есть участники, возвращается 409: такие маршруты
+    архивируются через PUT (``is_active = false``), а не удаляются.
+    """
     await RouteService.delete_route(db, route_id)
     return None
+
+
+@router.get(
+    "/routes/{route_id}/geojson",
+    openapi_extra={"x-roles": ["public"]},
+)
+async def get_route_geojson(
+    route_id: int,
+    db: AsyncSession = Depends(get_db),
+):
+    """Маршрут и его контрольные пункты в стандартном формате GeoJSON."""
+    return await RouteService.build_geojson(db, route_id)
 
 
 @router.post(

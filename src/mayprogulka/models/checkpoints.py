@@ -8,13 +8,16 @@ class CheckpointCreateRequest(BaseModel):
     name: str
     address: str
     coordinates: str
+    code: Optional[str] = None
 
 
 class CheckpointUpdateRequest(BaseModel):
+    route_id: Optional[int] = None
     name: Optional[str] = None
     address: Optional[str] = None
     coordinates: Optional[str] = None
     position: Optional[int] = None
+    code: Optional[str] = None
 
 
 class CheckpointResponse(BaseModel):
@@ -27,6 +30,15 @@ class CheckpointResponse(BaseModel):
     address: str
     coordinates: str
     position: int
+    code: Optional[str] = None
+
+
+class CheckpointCsvImportResponse(BaseModel):
+    created: int = 0
+    updated: int = 0
+    linked: int = 0
+    skipped: int = 0
+    errors: list[dict] = []
 
 
 class CheckpointListResponse(BaseModel):

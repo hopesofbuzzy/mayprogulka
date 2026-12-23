@@ -4,7 +4,12 @@ from datetime import date
 
 
 class PaperFormRequest(BaseModel):
-    """Ввод данных с бумажной анкеты на старте."""
+    """Ввод данных с бумажной анкеты на старте.
+
+    ``barcode`` — необязательный номер карты: если карта уже привязана
+    к заглушке (участник отсканирован до ввода анкеты), данные вносятся
+    прямо в заглушку вместо создания нового участника.
+    """
     route_id: int
     surname: str
     name: str
@@ -13,6 +18,7 @@ class PaperFormRequest(BaseModel):
     gender: str
     phone_number: str
     email: str
+    barcode: Optional[str] = None
 
 
 class PaperFormResponse(BaseModel):

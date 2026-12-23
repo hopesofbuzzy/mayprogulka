@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from mayprogulka.database.database import get_db
@@ -27,9 +27,12 @@ router = APIRouter(tags=["checkpoints"])
 )
 async def get_checkpoints(
     route_id: int,
+    response: Response,
     db: AsyncSession = Depends(get_db),
 ):
     """Получить список контрольных пунктов маршрута."""
+    # Список КП перечитывается сразу после правок в центре управления.
+    response.headers["Cache-Control"] = "no-store"
     checkpoints = await CheckpointService.get_by_route(db, route_id)
     return CheckpointListResponse(checkpoints=checkpoints)
 

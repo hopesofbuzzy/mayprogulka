@@ -13,6 +13,11 @@ uv run <файл>
 uv add <библиотека>
 ```
 
+## Тесты
+```bash
+uv run python -m unittest discover -s tests
+```
+
 ## Структура
 `src\mayprogulka\` - модули бэкенда.
 
@@ -25,9 +30,10 @@ uv add <библиотека>
 Роли: `user`, `typist`, `registrar`, `marker`, `organizer`, `admin`.
 `participant` — не роль, а запись участника в таблице `participants`.
 
-Матрица прав и описание эндпоинтов: `contracts/api_contract.md`.
 Машиночитаемый контракт: `contracts/openapi.roles.json`.
 Те же схемы доступны в Swagger UI при запуске: `/docs`.
+
+Подробнее в Wiki репозитория.
 
 ## Deployment
 ...

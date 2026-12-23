@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = (
     ROOT / "contracts" / "openapi.current.json",
     ROOT / "contracts" / "openapi.roles.json",
-    ROOT / "src" / "contracts" / "openapi.current.json",
 )
 
 

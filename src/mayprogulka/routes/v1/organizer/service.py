@@ -170,24 +170,21 @@ class OrganizerService:
         checkpoints_query = (
             select(
                 Checkpoint.id,
-                Checkpoint.route_id,
+                Route.id,
                 Route.name,
                 Checkpoint.name,
                 CheckpointPositions.position,
                 func.count(distinct(CheckpointPass.participant_id)),
             )
-            .join(Route, Checkpoint.route_id == Route.id)
             .join(
                 CheckpointPositions,
-                and_(
-                    CheckpointPositions.checkpoint_id == Checkpoint.id,
-                    CheckpointPositions.route_id == Checkpoint.route_id,
-                ),
+                CheckpointPositions.checkpoint_id == Checkpoint.id,
             )
+            .join(Route, CheckpointPositions.route_id == Route.id)
             .outerjoin(CheckpointPass, CheckpointPass.checkpoint_id == Checkpoint.id)
             .group_by(
                 Checkpoint.id,
-                Checkpoint.route_id,
+                Route.id,
                 Route.name,
                 Checkpoint.name,
                 CheckpointPositions.position,
@@ -195,7 +192,9 @@ class OrganizerService:
             .order_by(Route.name, CheckpointPositions.position)
         )
         if route_id is not None:
-            checkpoints_query = checkpoints_query.where(Checkpoint.route_id == route_id)
+            checkpoints_query = checkpoints_query.where(
+                CheckpointPositions.route_id == route_id
+            )
         if year is not None:
             checkpoints_query = checkpoints_query.where(Route.year == year)
 
@@ -296,6 +295,7 @@ class OrganizerService:
         payment_status: str | None = None,
         has_started: bool | None = None,
         has_finished: bool | None = None,
+        is_stub: bool | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -310,6 +310,8 @@ class OrganizerService:
             conditions.append(Participant.has_started.is_(has_started))
         if has_finished is not None:
             conditions.append(Participant.has_finished.is_(has_finished))
+        if is_stub is not None:
+            conditions.append(Participant.is_stub.is_(is_stub))
         if search:
             pattern = f"%{search.strip()}%"
             conditions.append(
@@ -356,6 +358,7 @@ class OrganizerService:
                     user_id=participant.user_id,
                     phone_number=participant.phone_number,
                     email=participant.email,
+                    is_stub=participant.is_stub,
                 )
                 for participant, route_name in result.all()
             ],

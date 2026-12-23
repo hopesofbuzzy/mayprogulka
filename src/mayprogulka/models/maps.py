@@ -70,3 +70,6 @@ class MapInfoResponse(BaseModel):
     has_started: Optional[bool] = None
     has_finished: Optional[bool] = None
     payment_status: Optional[str] = None
+    # True — карта привязана к заглушке (скан до внесения анкеты);
+    # анкета ещё не внесена, участника ждёт сопоставление.
+    is_stub: Optional[bool] = None

@@ -1,5 +1,6 @@
 from fastapi import FastAPI, APIRouter
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from mayprogulka.routes.v1.auth.router import router as auth_router
 from mayprogulka.routes.v1.participants.router import router as participants_router
 from mayprogulka.routes.v1.routes.router import router as routes_router
@@ -11,6 +12,7 @@ from mayprogulka.routes.v1.users.router import router as users_router
 from mayprogulka.routes.v1.registrar.router import router as registrar_router
 from mayprogulka.routes.v1.marker.router import router as marker_router
 from mayprogulka.routes.v1.organizer.router import router as organizer_router
+from mayprogulka.routes.v1.history.router import router as history_router
 from contextlib import asynccontextmanager
 from fastapi.openapi.utils import get_openapi
 from mayprogulka.database.database import create_db, create_default_admin
@@ -24,6 +26,9 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title="May Progulka API", lifespan=lifespan)
+
+# Статика маршрутов (фото и исходные файлы) для просмотра участниками.
+app.mount("/static", StaticFiles(directory="static", check_dir=False), name="static")
 
 # CORS: фронтенд раздаётся с другого порта (например, http://localhost:8080),
 # поэтому браузер делает preflight OPTIONS-запрос перед POST/PUT/DELETE с JSON.
@@ -49,6 +54,7 @@ api_router.include_router(users_router)
 api_router.include_router(registrar_router)
 api_router.include_router(marker_router)
 api_router.include_router(organizer_router)
+api_router.include_router(history_router)
 
 app.include_router(api_router)
 

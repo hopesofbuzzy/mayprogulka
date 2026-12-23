@@ -161,5 +161,6 @@ class MapService:
             has_started=participant.has_started,
             has_finished=participant.has_finished,
             payment_status=participant.payment_status,
+            is_stub=participant.is_stub,
         )
     
