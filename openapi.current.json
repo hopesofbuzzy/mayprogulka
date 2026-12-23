@@ -431,6 +431,128 @@
         ]
       }
     },
+    "/api/v1/participants/history": {
+      "get": {
+        "tags": [
+          "participants"
+        ],
+        "summary": "Get My Participation History",
+        "description": "История участия пользователя в Майской прогулке.\n\nВключает участия прошлых лет (в том числе импортированные из старого\nсервиса до 2026 года) и завершённые участия текущего года.",
+        "operationId": "get_my_participation_history_api_v1_participants_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipationHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "user",
+          "admin"
+        ]
+      }
+    },
     "/api/v1/participants/{participant_id}": {
       "get": {
         "tags": [
@@ -1071,7 +1193,7 @@
           "admin"
         ],
         "summary": "Delete Route",
-        "description": "Удалить или архивировать маршрут (только для админов).",
+        "description": "Удалить маршрут (только для админов).\n\nЕсли на маршруте есть участники, возвращается 409: такие маршруты\nархивируются через PUT (``is_active = false``), а не удаляются.",
         "operationId": "delete_route_api_v1_admin_routes__route_id__delete",
         "security": [
           {
@@ -1146,6 +1268,72 @@
         },
         "x-roles": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/routes/{route_id}/geojson": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Get Route Geojson",
+        "description": "Маршрут и его контрольные пункты в стандартном формате GeoJSON.",
+        "operationId": "get_route_geojson_api_v1_routes__route_id__geojson_get",
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Route Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "public"
         ]
       }
     },
@@ -3571,6 +3759,437 @@
         ]
       }
     },
+    "/api/v1/organizer/routes/csv-template": {
+      "get": {
+        "tags": [
+          "organizer"
+        ],
+        "summary": "Get Routes Csv Template",
+        "description": "Шаблон CSV для загрузки маршрутов.",
+        "operationId": "get_routes_csv_template_api_v1_organizer_routes_csv_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "organizer",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/organizer/routes/import-csv": {
+      "post": {
+        "tags": [
+          "organizer"
+        ],
+        "summary": "Import Routes Csv",
+        "description": "Загрузить маршруты из CSV-файла (отдельная загрузка).",
+        "operationId": "import_routes_csv_api_v1_organizer_routes_import_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_routes_csv_api_v1_organizer_routes_import_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteCsvImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "organizer",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/organizer/checkpoints/csv-template": {
+      "get": {
+        "tags": [
+          "organizer"
+        ],
+        "summary": "Get Checkpoints Csv Template",
+        "description": "Шаблон CSV для загрузки контрольных пунктов и их привязки к маршрутам.",
+        "operationId": "get_checkpoints_csv_template_api_v1_organizer_checkpoints_csv_template_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "organizer",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/organizer/checkpoints/import-csv": {
+      "post": {
+        "tags": [
+          "organizer"
+        ],
+        "summary": "Import Checkpoints Csv",
+        "description": "Загрузить контрольные пункты из CSV-файла (отдельная загрузка).\n\nПривязка к маршрутам многие-ко-многим: один checkpoint_code может\nвстречаться в строках разных маршрутов и переиспользует один КП.",
+        "operationId": "import_checkpoints_csv_api_v1_organizer_checkpoints_import_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_checkpoints_csv_api_v1_organizer_checkpoints_import_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointCsvImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "organizer",
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/organizer/routes/{route_id}/media": {
+      "post": {
+        "tags": [
+          "organizer"
+        ],
+        "summary": "Upload Route Media",
+        "description": "Загрузить фото маршрута и/или исходный файл маршрута для участников.",
+        "operationId": "upload_route_media_api_v1_organizer_routes__route_id__media_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Route Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_route_media_api_v1_organizer_routes__route_id__media_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteMediaResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "x-roles": [
+          "organizer",
+          "admin"
+        ]
+      }
+    },
     "/api/v1/organizer/stats": {
       "get": {
         "tags": [
@@ -3692,7 +4311,7 @@
           "organizer"
         ],
         "summary": "List Participants",
-        "description": "Список участников с фильтрами — для организатора мероприятия.",
+        "description": "Список участников с фильтрами — для организатора мероприятия.\n\n``is_stub=true`` — заглушки, созданные сканом карт без анкеты.",
         "operationId": "list_participants_api_v1_organizer_participants_get",
         "security": [
           {
@@ -3763,6 +4382,22 @@
                 }
               ],
               "title": "Has Finished"
+            }
+          },
+          {
+            "name": "is_stub",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Stub"
             }
           },
           {
@@ -4342,6 +4977,197 @@
           "admin"
         ]
       }
+    },
+    "/api/v1/admin/participation-history/import": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Import Participation History",
+        "description": "Импорт истории участия прошлых лет (до 2026 года) из старого сервиса.",
+        "operationId": "import_participation_history_api_v1_admin_participation_history_import_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ParticipationHistoryImportRequest"
+                  },
+                  {
+                    "items": {
+                      "$ref": "#/components/schemas/ParticipationHistoryImportRecord"
+                    },
+                    "type": "array"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipationHistoryImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/participation-history/import-file": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Import Participation History File",
+        "description": "Импорт истории из JSON- или CSV-файла старого сервиса.",
+        "operationId": "import_participation_history_file_api_v1_admin_participation_history_import_file_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_participation_history_file_api_v1_admin_participation_history_import_file_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipationHistoryImportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationFailed"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unauthorized"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forbidden"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-roles": [
+          "admin"
+        ]
+      }
     }
   },
   "components": {
@@ -4509,6 +5335,48 @@
         "title": "BatchScanResponse",
         "description": "Результат пакетного сканирования."
       },
+      "Body_import_checkpoints_csv_api_v1_organizer_checkpoints_import_csv_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_checkpoints_csv_api_v1_organizer_checkpoints_import_csv_post"
+      },
+      "Body_import_participation_history_file_api_v1_admin_participation_history_import_file_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_participation_history_file_api_v1_admin_participation_history_import_file_post"
+      },
+      "Body_import_routes_csv_api_v1_organizer_routes_import_csv_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_routes_csv_api_v1_organizer_routes_import_csv_post"
+      },
       "Body_upload_route_map_api_v1_routes__route_id__map_post": {
         "properties": {
           "file": {
@@ -4522,6 +5390,36 @@
           "file"
         ],
         "title": "Body_upload_route_map_api_v1_routes__route_id__map_post"
+      },
+      "Body_upload_route_media_api_v1_organizer_routes__route_id__media_post": {
+        "properties": {
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
+          "route_file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route File"
+          }
+        },
+        "type": "object",
+        "title": "Body_upload_route_media_api_v1_organizer_routes__route_id__media_post"
       },
       "Body_upload_scan_file_api_v1_scans_upload_file_post": {
         "properties": {
@@ -4614,6 +5512,17 @@
           "coordinates": {
             "type": "string",
             "title": "Coordinates"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
@@ -4624,6 +5533,41 @@
           "coordinates"
         ],
         "title": "CheckpointCreateRequest"
+      },
+      "CheckpointCsvImportResponse": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created",
+            "default": 0
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "default": 0
+          },
+          "linked": {
+            "type": "integer",
+            "title": "Linked",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "CheckpointCsvImportResponse"
       },
       "CheckpointListResponse": {
         "properties": {
@@ -4670,6 +5614,17 @@
           "position": {
             "type": "integer",
             "title": "Position"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
@@ -4724,6 +5679,17 @@
       },
       "CheckpointUpdateRequest": {
         "properties": {
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
           "name": {
             "anyOf": [
               {
@@ -4767,10 +5733,39 @@
               }
             ],
             "title": "Position"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
         "title": "CheckpointUpdateRequest"
+      },
+      "CsvImportError": {
+        "properties": {
+          "row": {
+            "type": "integer",
+            "title": "Row"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row",
+          "error"
+        ],
+        "title": "CsvImportError"
       },
       "EventStatsResponse": {
         "properties": {
@@ -5004,6 +5999,17 @@
               }
             ],
             "title": "Payment Status"
+          },
+          "is_stub": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stub"
           }
         },
         "type": "object",
@@ -5359,6 +6365,11 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "is_stub": {
+            "type": "boolean",
+            "title": "Is Stub",
+            "default": false
           }
         },
         "type": "object",
@@ -5449,6 +6460,17 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
           }
         },
         "type": "object",
@@ -5462,7 +6484,7 @@
           "email"
         ],
         "title": "PaperFormRequest",
-        "description": "Ввод данных с бумажной анкеты на старте."
+        "description": "Ввод данных с бумажной анкеты на старте.\n\n``barcode`` — необязательный номер карты: если карта уже привязана\nк заглушке (участник отсканирован до ввода анкеты), данные вносятся\nпрямо в заглушку вместо создания нового участника."
       },
       "PaperFormResponse": {
         "properties": {
@@ -6101,6 +7123,315 @@
         "title": "ParticipantUpdateRequest",
         "description": "Правка анкеты участника. После старта правка запрещена (409)."
       },
+      "ParticipationHistoryImportRecord": {
+        "properties": {
+          "surname": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Surname"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone Number"
+          },
+          "year": {
+            "type": "integer",
+            "maximum": 2025,
+            "minimum": 1900,
+            "title": "Year"
+          },
+          "route_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Route Name"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "surname",
+          "name",
+          "year",
+          "route_name"
+        ],
+        "title": "ParticipationHistoryImportRecord",
+        "description": "Запись об участии из старого сервиса (до 2026 года).\n\nЗапись описывает участника, а не аккаунт: обязательны ФИО, а для\nпоследующей привязки к кабинету нужен хотя бы один дискриминатор —\nemail, телефон или дата рождения. Идентификаторы старого сервиса\n(user_id, external_id) не хранятся: пользователь и участник это\nразные множества, а повторный импорт дедуплицируется по тождеству\nличности (ФИО + дата рождения), году и названию маршрута."
+      },
+      "ParticipationHistoryImportRequest": {
+        "properties": {
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipationHistoryImportRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "type": "object",
+        "required": [
+          "records"
+        ],
+        "title": "ParticipationHistoryImportRequest"
+      },
+      "ParticipationHistoryImportResponse": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "ParticipationHistoryImportResponse"
+      },
+      "ParticipationHistoryItem": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "route_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Id"
+          },
+          "route_name": {
+            "type": "string",
+            "title": "Route Name"
+          },
+          "distance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "participant_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Id"
+          },
+          "form_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Id"
+          },
+          "surname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Surname"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "route_name",
+          "source"
+        ],
+        "title": "ParticipationHistoryItem",
+        "description": "Одна запись истории участия в Майской прогулке.\n\nЗапись описывает участника (человека), а не аккаунт: личность\nпередаётся полями surname/name/middle_name/date_of_birth.\nparticipant_id и form_id заполняются только для финишей текущего\nгода (source=\"current\")."
+      },
+      "ParticipationHistoryResponse": {
+        "properties": {
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipationHistoryItem"
+            },
+            "type": "array",
+            "title": "History"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit",
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "history"
+        ],
+        "title": "ParticipationHistoryResponse"
+      },
       "PaymentRequest": {
         "properties": {
           "payment_method": {
@@ -6377,6 +7708,17 @@
             "type": "boolean",
             "title": "Is Active",
             "default": true
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
           }
         },
         "type": "object",
@@ -6386,6 +7728,35 @@
           "distance"
         ],
         "title": "RouteCreateRequest"
+      },
+      "RouteCsvImportResponse": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created",
+            "default": 0
+          },
+          "updated": {
+            "type": "integer",
+            "title": "Updated",
+            "default": 0
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped",
+            "default": 0
+          },
+          "errors": {
+            "items": {
+              "$ref": "#/components/schemas/CsvImportError"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "RouteCsvImportResponse"
       },
       "RouteListResponse": {
         "properties": {
@@ -6402,6 +7773,52 @@
           "routes"
         ],
         "title": "RouteListResponse"
+      },
+      "RouteMediaResponse": {
+        "properties": {
+          "route_id": {
+            "type": "integer",
+            "title": "Route Id"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "route_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route File Url"
+          },
+          "map_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route_id"
+        ],
+        "title": "RouteMediaResponse"
       },
       "RouteResponse": {
         "properties": {
@@ -6446,6 +7863,39 @@
               }
             ],
             "title": "Map Url"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "route_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route File Url"
           }
         },
         "type": "object",
@@ -6503,6 +7953,17 @@
       },
       "RouteUpdateRequest": {
         "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
           "name": {
             "anyOf": [
               {
@@ -6557,6 +8018,39 @@
               }
             ],
             "title": "Map Url"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "route_file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route File Url"
           }
         },
         "type": "object",

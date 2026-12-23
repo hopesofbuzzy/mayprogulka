@@ -11,3 +11,8 @@ __pycache__/
 /AGENTS.md
 /TASK-*.md
 /test-results/
+
+wiki/
+scripts/
+tests/
+src/
