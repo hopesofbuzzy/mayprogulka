@@ -221,6 +221,10 @@ async def create_db():
             "checkpoints": {
                 "code": "TEXT",
             },
+            "participants": {
+                # Заглушки для сканов карт без анкеты (см. ScanService).
+                "is_stub": "BOOLEAN NOT NULL DEFAULT 0",
+            },
         }
         for table, columns in soft_columns.items():
             info = await connection.execute(text(f"PRAGMA table_info({table})"))

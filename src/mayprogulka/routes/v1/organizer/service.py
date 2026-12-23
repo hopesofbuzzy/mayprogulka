@@ -295,6 +295,7 @@ class OrganizerService:
         payment_status: str | None = None,
         has_started: bool | None = None,
         has_finished: bool | None = None,
+        is_stub: bool | None = None,
         search: str | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -309,6 +310,8 @@ class OrganizerService:
             conditions.append(Participant.has_started.is_(has_started))
         if has_finished is not None:
             conditions.append(Participant.has_finished.is_(has_finished))
+        if is_stub is not None:
+            conditions.append(Participant.is_stub.is_(is_stub))
         if search:
             pattern = f"%{search.strip()}%"
             conditions.append(
@@ -355,6 +358,7 @@ class OrganizerService:
                     user_id=participant.user_id,
                     phone_number=participant.phone_number,
                     email=participant.email,
+                    is_stub=participant.is_stub,
                 )
                 for participant, route_name in result.all()
             ],

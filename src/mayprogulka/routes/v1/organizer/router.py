@@ -177,19 +177,24 @@ async def list_participants(
     payment_status: str | None = Query(default=None, pattern="^(paid|unpaid)$"),
     has_started: bool | None = None,
     has_finished: bool | None = None,
+    is_stub: bool | None = None,
     search: str | None = Query(default=None, max_length=100),
     limit: int = Query(default=50, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     current_user: User = Depends(require_organizer),
     db: AsyncSession = Depends(get_db),
 ):
-    """Список участников с фильтрами — для организатора мероприятия."""
+    """Список участников с фильтрами — для организатора мероприятия.
+
+    ``is_stub=true`` — заглушки, созданные сканом карт без анкеты.
+    """
     return await OrganizerService.list_participants(
         db=db,
         route_id=route_id,
         payment_status=payment_status,
         has_started=has_started,
         has_finished=has_finished,
+        is_stub=is_stub,
         search=search,
         limit=limit,
         offset=offset,

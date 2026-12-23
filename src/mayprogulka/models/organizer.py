@@ -46,6 +46,9 @@ class OrganizerParticipantItem(BaseModel):
     user_id: Optional[int] = None
     phone_number: str
     email: str
+    # Заглушка: участник, созданный при скане карты до внесения анкеты
+    # (ФИО и контакты пустые до сопоставления карты с анкетой).
+    is_stub: bool = False
 
 
 class OrganizerParticipantListResponse(BaseModel):
