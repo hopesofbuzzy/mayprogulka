@@ -13,6 +13,11 @@ uv run <файл>
 uv add <библиотека>
 ```
 
+## Тесты
+```bash
+uv run python -m unittest discover -s tests
+```
+
 ## Структура
 `src\mayprogulka\` - модули бэкенда.
 

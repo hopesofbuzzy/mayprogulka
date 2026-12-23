@@ -42,6 +42,168 @@ class Base(DeclarativeBase):
     pass
 
 
+# DDL пересоздания participation_history без user_id. SQLite не умеет
+# DROP COLUMN для колонки, участвующей во внешнем ключе
+# (user_id REFERENCES users(id)), поэтому таблица пересоздаётся
+# классической процедурой из документации SQLite.
+PARTICIPATION_HISTORY_COPY_COLUMNS = (
+    "id",
+    "participant_id",
+    "year",
+    "route_id",
+    "route_name",
+    "distance",
+    "source",
+    "surname",
+    "name",
+    "middle_name",
+    "date_of_birth",
+    "email",
+    "phone_number",
+    "finished_at",
+    "created_at",
+)
+
+PARTICIPATION_HISTORY_NEW_DDL = """
+CREATE TABLE participation_history_new (
+    id INTEGER NOT NULL PRIMARY KEY,
+    participant_id INTEGER REFERENCES participants (id),
+    year INTEGER NOT NULL,
+    route_id INTEGER REFERENCES routes (id),
+    route_name VARCHAR NOT NULL,
+    distance FLOAT,
+    source VARCHAR NOT NULL DEFAULT 'current',
+    surname VARCHAR,
+    name VARCHAR,
+    middle_name VARCHAR,
+    date_of_birth DATE,
+    email VARCHAR,
+    phone_number VARCHAR,
+    finished_at DATETIME,
+    created_at DATETIME NOT NULL
+)
+"""
+
+
+async def migrate_participation_history(connection) -> None:
+    """Мягкая миграция participation_history: person-centric схема.
+
+    * добавляет колонки данных личности (surname/name/middle_name/date_of_birth);
+    * заполняет личность из participants для записей, созданных по участию;
+    * удаляет user_id — история описывает участника, а не аккаунт
+      (пользователь и участник это разные множества; принадлежность записи
+      кабинету вычисляется при чтении по совпадению личности и контактов);
+    * пересоздаёт индексы таблицы.
+
+    Идемпотентна: безопасно вызывается при каждом старте приложения.
+    """
+    info = await connection.execute(
+        text("PRAGMA table_info(participation_history)")
+    )
+    existing = {row[1] for row in info.fetchall()}
+    if not existing:
+        return
+
+    # 1. Новые колонки данных личности.
+    person_columns = {
+        "surname": "TEXT",
+        "name": "TEXT",
+        "middle_name": "TEXT",
+        "date_of_birth": "DATE",
+    }
+    for column, definition in person_columns.items():
+        if column not in existing:
+            await connection.execute(
+                text(
+                    f"ALTER TABLE participation_history ADD COLUMN "
+                    f"{column} {definition}"
+                )
+            )
+
+    # 2. Записи, созданные по участию, получают данные личности из
+    # participants (исторические строки могли не иметь ФИО).
+    await connection.execute(
+        text(
+            """
+            UPDATE participation_history
+            SET surname = (
+                    SELECT p.surname FROM participants p
+                    WHERE p.id = participation_history.participant_id
+                ),
+                name = (
+                    SELECT p.name FROM participants p
+                    WHERE p.id = participation_history.participant_id
+                ),
+                middle_name = (
+                    SELECT p.middle_name FROM participants p
+                    WHERE p.id = participation_history.participant_id
+                ),
+                date_of_birth = (
+                    SELECT p.date_of_birth FROM participants p
+                    WHERE p.id = participation_history.participant_id
+                )
+            WHERE participant_id IS NOT NULL AND surname IS NULL
+            """
+        )
+    )
+
+    # 3. Удаление user_id: пересоздание таблицы. DROP COLUMN невозможен,
+    # пока колонка участвует во внешнем ключе (user_id REFERENCES users).
+    info = await connection.execute(
+        text("PRAGMA table_info(participation_history)")
+    )
+    existing = {row[1] for row in info.fetchall()}
+    if "user_id" in existing:
+        await connection.execute(
+            text("DROP INDEX IF EXISTS ix_participation_history_user_id")
+        )
+        await connection.execute(
+            text("DROP INDEX IF EXISTS ix_participation_history_user_year")
+        )
+        await connection.execute(text(PARTICIPATION_HISTORY_NEW_DDL))
+        copy_columns = [
+            column
+            for column in PARTICIPATION_HISTORY_COPY_COLUMNS
+            if column in existing
+        ]
+        joined = ", ".join(copy_columns)
+        await connection.execute(
+            text(
+                f"INSERT INTO participation_history_new ({joined}) "
+                f"SELECT {joined} FROM participation_history"
+            )
+        )
+        await connection.execute(text("DROP TABLE participation_history"))
+        await connection.execute(
+            text(
+                "ALTER TABLE participation_history_new "
+                "RENAME TO participation_history"
+            )
+        )
+        print("OK: participation_history.user_id удалён (таблица пересоздана)")
+
+    # 4. Индексы (пересоздаются всегда — идемпотентно).
+    await connection.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_participation_history_year "
+            "ON participation_history(year)"
+        )
+    )
+    await connection.execute(
+        text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS "
+            "uq_participation_history_participant_id "
+            "ON participation_history(participant_id)"
+        )
+    )
+    await connection.execute(
+        text(
+            "CREATE INDEX IF NOT EXISTS ix_participation_history_person_year "
+            "ON participation_history(surname, name, year)"
+        )
+    )
+
+
 # Создание таблиц.
 async def create_db():
     # Импортируем модели, чтобы SQLAlchemy узнал о таблицах.
@@ -83,6 +245,11 @@ async def create_db():
                 "ON checkpoints(code) WHERE code IS NOT NULL"
             )
         )
+        # Мягкая миграция истории участия: отказ от user_id. История
+        # person-centric — описывает участника, а не аккаунт (пользователь
+        # и участник это разные множества); принадлежность записи кабинету
+        # вычисляется при чтении по совпадению личности и контактов.
+        await migrate_participation_history(connection)
         # Мягкая миграция: раньше новым пользователям выдавалась роль
         # "participant". Теперь participant — это запись в таблице
         # participants, а базовая роль аккаунта называется "user".

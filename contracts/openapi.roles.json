@@ -7080,16 +7080,38 @@
       },
       "ParticipationHistoryImportRecord": {
         "properties": {
-          "user_id": {
+          "surname": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Surname"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Name"
+          },
+          "middle_name": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "User Id"
+            "title": "Middle Name"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
           },
           "email": {
             "anyOf": [
@@ -7146,26 +7168,17 @@
               }
             ],
             "title": "Finished At"
-          },
-          "external_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Id"
           }
         },
         "type": "object",
         "required": [
+          "surname",
+          "name",
           "year",
           "route_name"
         ],
         "title": "ParticipationHistoryImportRecord",
-        "description": "Запись из старого сервиса для импорта истории (до 2026 года)."
+        "description": "Запись об участии из старого сервиса (до 2026 года).\n\nЗапись описывает участника, а не аккаунт: обязательны ФИО, а для\nпоследующей привязки к кабинету нужен хотя бы один дискриминатор —\nemail, телефон или дата рождения. Идентификаторы старого сервиса\n(user_id, external_id) не хранятся: пользователь и участник это\nразные множества, а повторный импорт дедуплицируется по тождеству\nличности (ФИО + дата рождения), году и названию маршрута."
       },
       "ParticipationHistoryImportRequest": {
         "properties": {
@@ -7288,7 +7301,7 @@
             ],
             "title": "Form Id"
           },
-          "external_id": {
+          "surname": {
             "anyOf": [
               {
                 "type": "string"
@@ -7297,7 +7310,41 @@
                 "type": "null"
               }
             ],
-            "title": "External Id"
+            "title": "Surname"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Middle Name"
+          },
+          "date_of_birth": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Of Birth"
           }
         },
         "type": "object",
@@ -7307,7 +7354,7 @@
           "source"
         ],
         "title": "ParticipationHistoryItem",
-        "description": "Одна запись истории участия в Майской прогулке."
+        "description": "Одна запись истории участия в Майской прогулке.\n\nЗапись описывает участника (человека), а не аккаунт: личность\nпередаётся полями surname/name/middle_name/date_of_birth.\nparticipant_id и form_id заполняются только для финишей текущего\nгода (source=\"current\")."
       },
       "ParticipationHistoryResponse": {
         "properties": {

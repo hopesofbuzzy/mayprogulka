@@ -326,15 +326,28 @@ class Participant(Base):
 
 
 class ParticipationHistory(Base):
-    """История участия пользователя в Майской прогулке.
+    """История участия в Майской прогулке — запись о человеке, а не об аккаунте.
 
-    Запись создаётся при финишировании участника текущего года, а также
-    импортируется из старого сервиса для прогулок до 2026 года.
+    Запись создаётся при финишировании участника текущего года
+    (source="current", participant_id указывает на участие, из которого
+    создана запись) или импортируется из старого сервиса для прогулок
+    до 2026 года (source="import").
+
+    История person-centric: хранит данные самого участника (ФИО, дата
+    рождения, контакты) и не ссылается на аккаунт (users) — пользователь
+    и участник это разные множества, один кабинет ведёт несколько
+    участников. Принадлежность записи кабинету вычисляется при чтении
+    по совпадению личности и контактов (см. ParticipationHistoryService).
     """
 
     __tablename__ = "participation_history"
     __table_args__ = (
-        Index("ix_participation_history_user_year", "user_id", "year"),
+        Index(
+            "ix_participation_history_person_year",
+            "surname",
+            "name",
+            "year",
+        ),
         Index(
             "uq_participation_history_participant_id",
             "participant_id",
@@ -348,15 +361,9 @@ class ParticipationHistory(Base):
         autoincrement=True,
     )
 
-    # Владелец истории. NULL допустим для импортированных записей, которые
-    # ещё не удалось сопоставить с зарегистрированным пользователем.
-    user_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id"),
-        nullable=True,
-        index=True,
-    )
-
     # Участие текущего сервиса, по которому была создана запись.
+    # NULL для импортированных записей: участие прошлых лет не имеет
+    # строки в текущей таблице participants.
     participant_id: Mapped[int | None] = mapped_column(
         ForeignKey("participants.id"),
         nullable=True,
@@ -381,11 +388,16 @@ class ParticipationHistory(Base):
         server_default="current",
     )
 
-    # Идентификатор записи в старом сервисе (для идемпотентного импорта).
-    external_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Данные участника (личности). Для записей "current" копируются из
+    # participants при финише; для импорта обязательны схемой API.
+    # Колонки допускают NULL ради мягкой миграции существующих баз.
+    surname: Mapped[str | None] = mapped_column(String, nullable=True)
+    name: Mapped[str | None] = mapped_column(String, nullable=True)
+    middle_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    date_of_birth: Mapped[date | None] = mapped_column(Date, nullable=True)
 
-    # Контакты из старого сервиса: позволяют показать историю, даже если
-    # аккаунт пользователя появился уже после импорта.
+    # Контакты участника из анкеты: позволяют привязать запись к кабинету
+    # при чтении, даже если участник ещё не зарегистрирован в сервисе.
     email: Mapped[str | None] = mapped_column(String, nullable=True)
     phone_number: Mapped[str | None] = mapped_column(String, nullable=True)
 
@@ -397,7 +409,6 @@ class ParticipationHistory(Base):
         default=datetime.utcnow,
     )
 
-    user: Mapped["User | None"] = relationship()
     participant: Mapped["Participant | None"] = relationship()
     route: Mapped["Route | None"] = relationship()
 

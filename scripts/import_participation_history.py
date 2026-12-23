@@ -1,8 +1,13 @@
 """Импорт истории участия прошлых лет (до 2026 года) из старого сервиса.
 
 Поддерживаются JSON (список записей или {"records": [...]}) и CSV с колонками:
-user_id, email, phone_number, year, route_name, distance, finished_at,
-external_id.
+surname, name, middle_name, date_of_birth, email, phone_number, year,
+route_name, distance, finished_at.
+
+Записи описывают участника (ФИО + дискриминатор: email, телефон или дата
+рождения), а не аккаунт. Идентификаторы старого сервиса (user_id,
+external_id) не хранятся: повторный импорт дедуплицируется по тождеству
+личности (ФИО + дата рождения), году и названию маршрута.
 
 Пример:
     uv run scripts/import_participation_history.py old_history.json
