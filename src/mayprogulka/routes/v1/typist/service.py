@@ -31,7 +31,14 @@ class TypistService:
         """
         Создание участника с бумажной анкеты на старте.
         Участник сразу создаётся с payment_status="paid".
+
+        Если передан barcode карты, привязанной к заглушке, отдельный
+        участник не создаётся: данные анкеты вносятся прямо в заглушку
+        (_fill_stub_participant) — она уже стартовала фактическим сканом.
         """
+        if data.barcode is not None:
+            return await TypistService._fill_stub_participant(db, data)
+
         # Проверяем, что маршрут существует и активен
         result = await db.execute(
             select(Route).where(Route.id == data.route_id)
@@ -47,7 +54,9 @@ class TypistService:
         # Генерируем уникальный form_id
         form_id = generate_form_id()
         
-        # Создаём участника с оплаченным статусом
+        # Создаём участника с оплаченным статусом.
+        # Ввод анкеты не считается стартом: старт — выдача карты
+        # регистратором или скан на КП.
         participant = Participant(
             user_id=None,  # Бумажная анкета может не иметь аккаунта
             route_id=data.route_id,
@@ -60,7 +69,6 @@ class TypistService:
             phone_number=data.phone_number,
             email=data.email,
             payment_status="paid",  # Сразу оплачено!
-            has_started=True,
             has_finished=False,
         )
         
@@ -72,6 +80,91 @@ class TypistService:
             participant_id=participant.id,
             form_id=form_id,
             payment_status="paid",
+        )
+
+    @staticmethod
+    async def _fill_stub_participant(
+        db: AsyncSession,
+        data: PaperFormRequest,
+    ) -> PaperFormResponse:
+        """Заполнить заглушку данными бумажной анкеты.
+
+        Штатный путь для участника, чья карта отсканирована до ввода
+        анкеты: вместо создания второго участника и слияния через
+        POST /typist/match данные вносятся прямо в заглушку. Отметки
+        и карта остаются на месте ( participant_id не меняется), флаг
+        is_stub снимается, placeholder-номер S-анкеты заменяется
+        обычным анкетным номером. Старт и финиш заглушки сохраняются:
+        она заводилась фактическим сканом на маршруте.
+        """
+        result = await db.execute(
+            select(Map).where(Map.barcode == data.barcode)
+        )
+        map_obj = result.scalar_one_or_none()
+        if map_obj is None:
+            raise HTTPException(status_code=404, detail="Карта не найдена")
+
+        if map_obj.participant_id is None:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Карта не привязана к заглушке: вносите анкету без "
+                    "barcode и связывайте карту через POST /typist/match"
+                ),
+            )
+
+        stub = (
+            await db.execute(
+                select(Participant).where(Participant.id == map_obj.participant_id)
+            )
+        ).scalar_one_or_none()
+        if stub is None or not stub.is_stub:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Карта уже привязана к участнику с id {map_obj.participant_id}",
+            )
+
+        # Маршрут анкеты должен совпадать с маршрутом заглушки: заглушка
+        # создана сканом на КП этого маршрута, её отметки привязаны к нему.
+        if data.route_id != stub.route_id:
+            stub_route = (
+                await db.execute(select(Route).where(Route.id == stub.route_id))
+            ).scalar_one()
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Заглушка создана на маршруте «{stub_route.name}» "
+                    f"(id={stub.route_id}); укажите его в route_id. Если "
+                    "участник должен идти по другому маршруту — вносите "
+                    "анкету без barcode и связывайте карту через "
+                    "POST /typist/match"
+                ),
+            )
+
+        # Личность появляется: анкетные данные вносятся в заглушку.
+        stub.surname = data.surname
+        stub.name = data.name
+        stub.middle_name = data.middle_name
+        stub.date_of_birth = data.date_of_birth
+        stub.gender = data.gender
+        stub.phone_number = data.phone_number
+        stub.email = data.email
+        stub.payment_status = "paid"
+        stub.is_stub = False
+        stub.form_id = generate_form_id()
+
+        # Пересчёт нужен, чтобы финишировавшая до ввода анкеты заглушка
+        # получила запись истории с настоящей личностью (при сканах
+        # заглушки история не писалась).
+        await ScanService.recalculate_participant_status(db, stub)
+
+        await db.commit()
+        await db.refresh(stub)
+
+        return PaperFormResponse(
+            participant_id=stub.id,
+            form_id=stub.form_id,
+            payment_status=stub.payment_status,
         )
     
     @staticmethod
@@ -246,8 +339,6 @@ class TypistService:
         #    он всегда восстанавливается из отметок при пересчёте.
         if stub.has_started and not participant.has_started:
             participant.has_started = True
-            if participant.started_at is None:
-                participant.started_at = stub.started_at
 
         # 4. Перепривязываем карту и удаляем заглушку.
         map_obj.participant_id = participant.id
@@ -255,6 +346,16 @@ class TypistService:
 
         # 5. Статусы и история участника — по полному набору отметок.
         await ScanService.recalculate_participant_status(db, participant)
+
+        # 6. Время старта: приоритет у скана стартового КП (его подставил
+        #    пересчёт); если стартовый КП не сканировался — момент
+        #    первого наблюдения (создания заглушки).
+        if (
+            participant.has_started
+            and participant.started_at is None
+            and stub.started_at is not None
+        ):
+            participant.started_at = stub.started_at
 
         await db.commit()
         await db.refresh(map_obj)

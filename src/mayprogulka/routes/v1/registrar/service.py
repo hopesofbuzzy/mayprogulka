@@ -152,7 +152,7 @@ class RegistrarService:
             status="issued",
             participant_id=participant.id,
             form_id=participant.form_id,
-            barcode=None,
+            barcode=current_map.barcode if current_map else None,
             started_at=participant.started_at,
             message="Карта выдана, участник стартовал",
         )

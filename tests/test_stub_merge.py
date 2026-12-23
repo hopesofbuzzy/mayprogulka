@@ -480,3 +480,162 @@ class StubMergeTests(unittest.TestCase):
             headers=self.marker,
         )
         self.assertEqual(response.status_code, 404)
+
+
+class StubFillTests(unittest.TestCase):
+    """Заполнение заглушки анкетой: POST /typist/paper-form с barcode.
+
+    Штатный путь для участника, чья карта отсканирована до ввода анкеты:
+    данные вносятся прямо в заглушку (участник тот же, отметки и карта
+    на месте), вместо создания второго участника и слияния через match.
+    """
+
+    def setUp(self) -> None:
+        self.client, self.factory = make_client(self)
+        self.route_id = add_route(self.factory, name="Десять километров", distance=10.0)
+        self.cp1 = add_checkpoint(self.factory, self.route_id, 1, name="Старт")
+        self.cp2 = add_checkpoint(self.factory, self.route_id, 2, name="Финиш")
+        self.marker_id = add_user(self.factory, "marker1", role="marker")
+        self.marker = token_for(self.marker_id)
+        self.typist = token_for(add_user(self.factory, "typist1", role="typist"))
+        self.admin = token_for(add_user(self.factory, "admin1", role="admin"))
+        self.organizer = token_for(add_user(self.factory, "org1", role="organizer"))
+        for checkpoint_id in (self.cp1, self.cp2):
+            assign(self.factory, self.marker_id, checkpoint_id)
+        self.barcode = add_map(self.factory)
+
+    def _scan(self, barcode: str, checkpoint_id: int, timestamp: str | None = None) -> None:
+        item = {"barcode": barcode}
+        if timestamp is not None:
+            item["timestamp"] = timestamp
+        batch = self.client.post(
+            f"{API}/scans/batch",
+            json={"checkpoint_id": checkpoint_id, "scans": [item]},
+            headers=self.marker,
+        )
+        self.assertEqual(batch.status_code, 200, batch.text)
+        self.assertEqual(batch.json()["processed"], 1)
+
+    def _fill(self, **extra) -> object:
+        return self.client.post(
+            f"{API}/typist/paper-form",
+            json={"route_id": self.route_id, "barcode": self.barcode, **PAPER_FORM, **extra},
+            headers=self.typist,
+        )
+
+    async def _fetch_all(self, model, *conditions):
+        async with self.factory() as session:
+            result = await session.execute(select(model).where(*conditions))
+            return result.scalars().all()
+
+    def _query_one(self, model, *conditions):
+        rows = asyncio.run(self._fetch_all(model, *conditions))
+        self.assertEqual(len(rows), 1, f"ожидалась одна строка {model.__name__}")
+        return rows[0]
+
+    def test_fill_stub_directly_by_barcode(self) -> None:
+        self._scan(self.barcode, self.cp1, timestamp="2026-05-01T10:00:00")
+
+        created = self._fill()
+        self.assertEqual(created.status_code, 201, created.text)
+        data = created.json()
+        self.assertEqual(data["payment_status"], "paid")
+        # Placeholder-номер S-анкеты заменён обычным анкетным.
+        self.assertTrue(data["form_id"].startswith("P2026-"))
+
+        participant = self._query_one(
+            Participant, Participant.id == data["participant_id"]
+        )
+        self.assertFalse(participant.is_stub)
+        self.assertEqual(participant.surname, "Сидоров")
+        self.assertEqual(participant.name, "Сидор")
+        self.assertEqual(participant.phone_number, "+70000000002")
+        # Старт заглушки сохранён: она заводилась фактическим сканом.
+        self.assertTrue(participant.has_started)
+        self.assertEqual(participant.started_at, datetime(2026, 5, 1, 10, 0, 0))
+        self.assertFalse(participant.has_finished)
+
+        # Отметки и карта остались на месте, нового участника не появилось.
+        passes = asyncio.run(
+            self._fetch_all(CheckpointPass, CheckpointPass.participant_id == participant.id)
+        )
+        self.assertEqual(len(passes), 1)
+        map_obj = self._query_one(Map, Map.barcode == self.barcode)
+        self.assertEqual(map_obj.participant_id, participant.id)
+        total = self.client.get(
+            f"{API}/organizer/participants", headers=self.organizer
+        ).json()
+        self.assertEqual(total["total"], 1)
+
+        # Видимость: это больше не заглушка.
+        stubs_only = self.client.get(
+            f"{API}/organizer/participants",
+            params={"is_stub": "true"},
+            headers=self.organizer,
+        ).json()
+        self.assertEqual(stubs_only["total"], 0)
+        info = self.client.get(f"{API}/admin/maps/{self.barcode}", headers=self.admin)
+        self.assertEqual(info.status_code, 200)
+        self.assertFalse(info.json()["is_stub"])
+        self.assertEqual(info.json()["participant_surname"], "Сидоров")
+
+        # Сопоставление уже не нужно: карта у участника с анкетой.
+        rematch = self.client.post(
+            f"{API}/typist/match",
+            json={"barcode": self.barcode, "form_id": data["form_id"]},
+            headers=self.typist,
+        )
+        self.assertEqual(rematch.status_code, 400)
+
+    def test_fill_after_finish_writes_history(self) -> None:
+        self._scan(self.barcode, self.cp1, timestamp="2026-05-01T10:00:00")
+        self._scan(self.barcode, self.cp2)  # финиш до ввода анкеты
+
+        # У заглушки записи истории нет — личности ещё нет.
+        self.assertEqual(asyncio.run(self._fetch_all(ParticipationHistory)), [])
+
+        data = self._fill().json()
+
+        participant = self._query_one(
+            Participant, Participant.id == data["participant_id"]
+        )
+        self.assertTrue(participant.has_finished)
+        self.assertIsNotNone(participant.finished_at)
+
+        # После заполнения история появилась с настоящей личностью.
+        history = self._query_one(
+            ParticipationHistory,
+            ParticipationHistory.participant_id == participant.id,
+        )
+        self.assertEqual(history.source, "current")
+        self.assertEqual(history.surname, "Сидоров")
+        self.assertIsNotNone(history.finished_at)
+
+    def test_fill_rejects_invalid_barcode_states(self) -> None:
+        # Несуществующая карта.
+        unknown = self._fill(barcode="MP2026-nope")
+        self.assertEqual(unknown.status_code, 404)
+
+        # Карта ещё ни к кому не привязана — заполнять нечего.
+        fresh_barcode = add_map(self.factory)
+        fresh = self._fill(barcode=fresh_barcode)
+        self.assertEqual(fresh.status_code, 400)
+
+        # Карта у обычного участника (не заглушки).
+        participant_id, _ = add_participant(
+            self.factory, self.route_id, payment_status="paid"
+        )
+        linked_barcode = add_map(self.factory, participant_id=participant_id)
+        linked = self._fill(barcode=linked_barcode)
+        self.assertEqual(linked.status_code, 400)
+
+        # Маршрут анкеты не совпадает с маршрутом заглушки.
+        self._scan(self.barcode, self.cp1)
+        other_route = add_route(self.factory, name="Другой маршрут", distance=5.0)
+        mismatch = self._fill(route_id=other_route)
+        self.assertEqual(mismatch.status_code, 400)
+
+        # Ничего не слилось: заглушка на месте, без данных.
+        stubs = asyncio.run(self._fetch_all(Participant, Participant.is_stub.is_(True)))
+        self.assertEqual(len(stubs), 1)
+        self.assertEqual(stubs[0].surname, "")

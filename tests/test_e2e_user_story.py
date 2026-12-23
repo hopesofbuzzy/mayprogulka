@@ -399,16 +399,16 @@ class PaperFormAndMatchTests(unittest.TestCase):
         self.assertEqual(data["payment_status"], "paid")
         self.assertTrue(data["form_id"].startswith("P2026-"))
 
-        # Текущее поведение: бумажная анкета сразу считается стартовавшей
-        # (has_started=True при создании, started_at остаётся None).
+        # Ввод анкеты не считается стартом: has_started остаётся False
+        # до выдачи карты регистратором или первого скана на КП.
         registrar = token_for(add_user(self.factory, "reg1", role="registrar"))
         form = self.client.get(
             f"{API}/registrar/forms/{data['form_id']}", headers=registrar
         )
         self.assertEqual(form.status_code, 200)
-        self.assertTrue(form.json()["has_started"])
+        self.assertFalse(form.json()["has_started"])
 
-    def test_paper_form_update_is_blocked_after_start(self) -> None:
+    def test_paper_form_update_before_start_and_frozen_after(self) -> None:
         created = self.client.post(
             f"{API}/typist/paper-form",
             json={
@@ -423,15 +423,33 @@ class PaperFormAndMatchTests(unittest.TestCase):
             headers=self.typist,
         ).json()
 
-        # Участник создан с has_started=True, поэтому правка всегда 409.
-        # NOTE: это противоречит сценарию «правка бумажной анкеты до
-        # старта» (wiki, пункт 4) — см. отчёт по найденным проблемам.
+        # Ввод анкеты не считается стартом: правка до старта доступна
+        # (wiki, пункт 4).
         response = self.client.put(
             f"{API}/typist/paper-form/{created['participant_id']}",
             json={"surname": "Петров"},
             headers=self.typist,
         )
-        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["form_id"], created["form_id"])
+
+        # Выдача карты регистратором стартует участника — анкета
+        # замораживается.
+        registrar = token_for(add_user(self.factory, "reg1", role="registrar"))
+        issued = self.client.post(
+            f"{API}/registrar/issue-card",
+            json={"form_id": created["form_id"]},
+            headers=registrar,
+        )
+        self.assertEqual(issued.status_code, 200, issued.text)
+        self.assertEqual(issued.json()["status"], "issued")
+
+        frozen = self.client.put(
+            f"{API}/typist/paper-form/{created['participant_id']}",
+            json={"surname": "Орлов"},
+            headers=self.typist,
+        )
+        self.assertEqual(frozen.status_code, 409)
 
         unknown = self.client.put(
             f"{API}/typist/paper-form/999999",

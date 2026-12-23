@@ -72,6 +72,9 @@ async def register_participants(
         route = result.scalar_one_or_none()
         if not route:
             raise HTTPException(status_code=404, detail="Маршрут не найден")
+        if not route.is_active:
+            # Зеркально наборщику: архивный маршрут недоступен для записи.
+            raise HTTPException(status_code=400, detail="Маршрут не активен")
         # 2. Добавляем участника
         participant = Participant(
             **participant_data.model_dump(),  # Все поля из запроса
