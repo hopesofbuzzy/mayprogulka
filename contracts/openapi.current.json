@@ -1295,7 +1295,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+
+                }
               }
             }
           },
@@ -4309,7 +4311,7 @@
           "organizer"
         ],
         "summary": "List Participants",
-        "description": "Список участников с фильтрами — для организатора мероприятия.",
+        "description": "Список участников с фильтрами — для организатора мероприятия.\n\n``is_stub=true`` — заглушки, созданные сканом карт без анкеты.",
         "operationId": "list_participants_api_v1_organizer_participants_get",
         "security": [
           {
@@ -4380,6 +4382,22 @@
                 }
               ],
               "title": "Has Finished"
+            }
+          },
+          {
+            "name": "is_stub",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Is Stub"
             }
           },
           {
@@ -5981,6 +5999,17 @@
               }
             ],
             "title": "Payment Status"
+          },
+          "is_stub": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Stub"
           }
         },
         "type": "object",
@@ -6336,6 +6365,11 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "is_stub": {
+            "type": "boolean",
+            "title": "Is Stub",
+            "default": false
           }
         },
         "type": "object",
@@ -6426,6 +6460,17 @@
           "email": {
             "type": "string",
             "title": "Email"
+          },
+          "barcode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Barcode"
           }
         },
         "type": "object",
@@ -6439,7 +6484,7 @@
           "email"
         ],
         "title": "PaperFormRequest",
-        "description": "Ввод данных с бумажной анкеты на старте."
+        "description": "Ввод данных с бумажной анкеты на старте.\n\n``barcode`` — необязательный номер карты: если карта уже привязана\nк заглушке (участник отсканирован до ввода анкеты), данные вносятся\nпрямо в заглушку вместо создания нового участника."
       },
       "PaperFormResponse": {
         "properties": {
@@ -7137,8 +7182,8 @@
           },
           "year": {
             "type": "integer",
-            "maximum": 2025.0,
-            "minimum": 1900.0,
+            "maximum": 2025,
+            "minimum": 1900,
             "title": "Year"
           },
           "route_name": {
